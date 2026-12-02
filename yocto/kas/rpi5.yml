@@ -1,0 +1,23 @@
+# Raspberry Pi 5 image: `kas build yocto/kas/rpi5.yml`
+# Output: build/tmp/deploy/images/raspberrypi5/raven-image-raspberrypi5.rootfs.wic.bz2 (+ .wic.bmap)
+header:
+  version: 16
+  includes:
+    - yocto/kas/base.yml
+
+machine: raspberrypi5
+
+repos:
+  meta-raspberrypi:
+    url: https://git.yoctoproject.org/meta-raspberrypi
+    path: yocto/layers/meta-raspberrypi
+    branch: wrynose
+
+local_conf_header:
+  raven-rpi5: |
+    # serial console on the RPi 5 debug UART connector (ttyAMA10) for the HIL controller
+    ENABLE_UART = "1"
+    # Wi-Fi / Bluetooth firmware (linux-firmware-rpidistro) is under this license flag
+    LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
+    # only what the SD mux flow needs
+    IMAGE_FSTYPES = "wic.bz2 wic.bmap"

@@ -1,0 +1,60 @@
+# Layer set shared by every raven-lab Yocto build: Yocto Project 6.0 "wrynose" (LTS until 2030-04).
+# Machine-specific files include this one; build with e.g. `kas build yocto/kas/rpi5.yml`.
+#
+# Layer repos are checked out to yocto/layers/ (git-ignored), the build dir is build/ in the repo root.
+# DL_DIR and SSTATE_DIR are taken from the environment when set (kas passes them through), so the
+# self-hosted runner can keep its caches outside the workspace.
+header:
+  version: 16
+
+distro: poky
+target: raven-image
+
+repos:
+  # this repository (the one that holds this kas file)
+  raven-lab:
+    layers:
+      yocto/meta-raven:
+
+  bitbake:
+    url: https://git.openembedded.org/bitbake
+    path: yocto/layers/bitbake
+    branch: "2.18"
+    layers:
+      .: disabled
+
+  openembedded-core:
+    url: https://git.openembedded.org/openembedded-core
+    path: yocto/layers/openembedded-core
+    branch: wrynose
+    layers:
+      meta:
+
+  meta-yocto:
+    url: https://git.yoctoproject.org/meta-yocto
+    path: yocto/layers/meta-yocto
+    branch: wrynose
+    layers:
+      meta-poky:
+
+  meta-openembedded:
+    url: https://git.openembedded.org/meta-openembedded
+    path: yocto/layers/meta-openembedded
+    branch: wrynose
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+
+local_conf_header:
+  raven-base: |
+    # remove per-recipe work dirs after a successful build; sstate keeps the results
+    INHERIT += "rm_work"
+    # keep the hash equivalence database next to the shared sstate cache, so it's reused across builds
+    BB_HASHSERVE_DB_DIR = "${SSTATE_DIR}"
+    # stop early instead of filling the disk
+    BB_DISKMON_DIRS = "\
+        STOPTASKS,${TMPDIR},1G,100K \
+        STOPTASKS,${DL_DIR},1G,100K \
+        STOPTASKS,${SSTATE_DIR},1G,100K \
+        HALT,${TMPDIR},100M,1K"
