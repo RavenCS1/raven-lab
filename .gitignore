@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Manufacturer design files (licensed by Nordic / ST, download them yourself)
+hardware-files/
+
+# Zephyr / west workspace created by `west init -l firmware` in the repo root
+/.west/
+/zephyr/
+/modules/
+/bootloader/
+/tools/
+build/
+twister-out*/
+
+# Yocto / kas (layers are checked out to yocto/layers/, the build dir is build/)
+yocto/layers/
+downloads/
+sstate-cache/
+*.wic
+*.wic.bz2
+*.wic.bmap
+
+# HIL run outputs
+hil/logs/
+hil/reports/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Ansible inventory with real addresses
+infra/ansible/inventory.ini
