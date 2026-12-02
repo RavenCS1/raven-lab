@@ -1,0 +1,16 @@
+# Settings for the HIL controller (Raspberry Pi 5, Raspberry Pi OS 64-bit / Debian bookworm or newer)
+raven_user: "{{ ansible_user }}"
+raven_repo_url: "https://github.com/RavenCS1/raven-lab.git"
+raven_repo_dir: "/home/{{ raven_user }}/raven-lab"
+raven_venv: "/home/{{ raven_user }}/.venvs/raven-hil"
+
+raven_apt_packages:
+  - git
+  - python3-venv
+  - python3-pip
+  - uhubctl
+  - bmap-tools
+  - picocom
+  - openocd
+  - curl
+  - gh

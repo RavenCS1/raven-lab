@@ -1,0 +1,81 @@
+# Provision the Raspberry Pi 5 HIL controller.
+#
+#   ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbooks/hil-node.yml
+#
+# Installs the flashing / power / serial tools, the HIL Python venv and the udev rules.
+# The GitHub runner itself is registered by hand (needs a one-time token): infra/runner/README.md
+- name: HIL controller
+  hosts: hil
+  become: true
+  vars_files:
+    - ../group_vars/hil.yml
+
+  tasks:
+    - name: Base packages
+      ansible.builtin.apt:
+        name: "{{ raven_apt_packages }}"
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: User can reach probes and serial ports
+      ansible.builtin.user:
+        name: "{{ raven_user }}"
+        groups: [plugdev, dialout]
+        append: true
+
+    - name: Check for probe-rs
+      ansible.builtin.stat:
+        path: "/home/{{ raven_user }}/.cargo/bin/probe-rs"
+      register: probe_rs_bin
+
+    - name: Install probe-rs (official installer, prebuilt aarch64 binary)
+      ansible.builtin.shell: |
+        set -o pipefail
+        curl --proto '=https' --tlsv1.2 -LsSf \
+          https://github.com/probe-rs/probe-rs/releases/latest/download/probe-rs-tools-installer.sh | sh
+      args:
+        executable: /bin/bash
+      become_user: "{{ raven_user }}"
+      when: not probe_rs_bin.stat.exists
+      changed_when: true
+
+    - name: probe-rs udev rules
+      ansible.builtin.get_url:
+        url: https://probe.rs/files/69-probe-rs.rules
+        dest: /etc/udev/rules.d/69-probe-rs.rules
+        mode: "0644"
+      notify: Reload udev
+
+    - name: Clone / update raven-lab
+      ansible.builtin.git:
+        repo: "{{ raven_repo_url }}"
+        dest: "{{ raven_repo_dir }}"
+        version: main
+        update: true
+      become_user: "{{ raven_user }}"
+
+    - name: raven-lab udev rules (stable /dev/raven/<board>-uart)
+      ansible.builtin.copy:
+        src: "{{ raven_repo_dir }}/hil/udev/99-raven-lab.rules"
+        dest: /etc/udev/rules.d/99-raven-lab.rules
+        remote_src: true
+        mode: "0644"
+      notify: Reload udev
+
+    - name: HIL Python venv
+      ansible.builtin.pip:
+        requirements: "{{ raven_repo_dir }}/hil/requirements.txt"
+        virtualenv: "{{ raven_venv }}"
+        virtualenv_command: python3 -m venv
+      become_user: "{{ raven_user }}"
+
+    - name: usbsdmux in the venv (SD mux control for Linux targets)
+      ansible.builtin.pip:
+        name: usbsdmux
+        virtualenv: "{{ raven_venv }}"
+      become_user: "{{ raven_user }}"
+
+  handlers:
+    - name: Reload udev
+      ansible.builtin.shell: udevadm control --reload-rules && udevadm trigger
+      changed_when: true
