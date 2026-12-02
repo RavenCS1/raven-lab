@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Flash a board from the HIL rack, using the tool and probe given in hil/inventory.yaml.
+
+    flash.py nrf52840dk build/zephyr/zephyr.elf
+    flash.py nucleo_f446re zephyr.hex --dry-run
+    flash.py nrf5340dk_nrf7002ek zephyr.hex --fallback      # nrfutil / openocd instead of probe-rs
+    flash.py nrf52840dk --recover                           # unlock (APPROTECT / RDP): erases everything
+
+probe-rs picks the probe by VID:PID:SERIAL, so several boards of the same kind can stay plugged in.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lab import board, is_todo, run  # noqa: E402
+
+
+def probe_rs(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
+    f = cfg["flash"]
+    base = ["--non-interactive", "--chip", f["chip"]]
+    if not is_todo(f.get("probe")):
+        base += ["--probe", f["probe"]]
+    else:
+        print("note: no probe selector in inventory.yaml, probe-rs uses the only connected probe", file=sys.stderr)
+    if recover:
+        run(["probe-rs", "erase", *base, "--allow-erase-all"], dry)
+        return
+    fmt = {".hex": ["--binary-format", "hex"], ".elf": [], "": []}.get(image.suffix.lower())
+    if fmt is None:
+        sys.exit(f"{image}: use an .elf or .hex image (a .bin would need a base address)")
+    run(["probe-rs", "download", *base, *fmt, str(image)], dry)
+    run(["probe-rs", "reset", *base], dry)
+
+
+def nrfutil(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
+    sn = cfg["fallback"]["serial_number"]
+    if is_todo(sn):
+        sys.exit("fallback.serial_number is not set in inventory.yaml")
+    if recover:
+        run(["nrfutil", "device", "recover", "--serial-number", str(sn)], dry)
+        return
+    if image.suffix.lower() != ".hex":
+        sys.exit("nrfutil needs a .hex image (Zephyr: build/zephyr/zephyr.hex or merged.hex)")
+    run(["nrfutil", "device", "program", "--firmware", str(image), "--serial-number", str(sn),
+         "--options", "chip_erase_mode=ERASE_RANGES_TOUCHED_BY_FIRMWARE"], dry)
+    run(["nrfutil", "device", "reset", "--serial-number", str(sn)], dry)
+
+
+def openocd(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
+    fb = cfg["fallback"]
+    cmd = ["openocd"]
+    for c in fb["config"]:
+        cmd += ["-f", c]
+    if not is_todo(fb.get("serial_number")):
+        cmd += ["-c", f"adapter serial {fb['serial_number']}"]
+    if recover:
+        # read-out protection removal is family specific in OpenOCD; probe-rs handles it generically
+        sys.exit("recover through OpenOCD is not scripted: use `flash.py <board> --recover` (probe-rs) "
+                 "or STM32CubeProgrammer")
+    cmd += ["-c", f"program {image} verify reset exit"]
+    run(cmd, dry)
+
+
+TOOLS = {"probe-rs": probe_rs, "nrfutil": nrfutil, "openocd": openocd}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("board", help="board id from hil/inventory.yaml")
+    ap.add_argument("image", nargs="?", type=Path, help=".elf or .hex")
+    ap.add_argument("--fallback", action="store_true", help="use the fallback tool from the inventory")
+    ap.add_argument("--recover", action="store_true", help="full chip erase / unlock instead of flashing")
+    ap.add_argument("--dry-run", action="store_true", help="print the commands only")
+    a = ap.parse_args()
+
+    cfg = board(a.board)
+    if not a.recover:
+        if a.image is None:
+            ap.error("image is required unless --recover")
+        if not a.dry_run and not a.image.is_file():
+            sys.exit(f"{a.image}: no such file")
+    tool = cfg["fallback"]["tool"] if a.fallback else cfg["flash"]["tool"]
+    TOOLS[tool](cfg, a.image, a.recover, a.dry_run)
+
+
+if __name__ == "__main__":
+    main()

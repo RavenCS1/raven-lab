@@ -1,0 +1,20 @@
+# /etc/udev/rules.d/99-raven-lab.rules - installed by infra/ansible/playbooks/hil-node.yml
+#
+# Stable UART names for the HIL rack: /dev/raven/<board>-uart
+# Find the serial numbers with:  udevadm info -a -n /dev/ttyACM0 | grep -m1 'ATTRS{serial}'
+# Replace every TODO, then:      sudo udevadm control --reload && sudo udevadm trigger
+#
+# probe access (J-Link OB, ST-LINK) without root comes from probe-rs' own rules
+# (69-probe-rs.rules, installed by the playbook); users must be in the plugdev group.
+
+# --- Nordic DKs: SEGGER J-Link OB virtual COM ports (interface 00 = first VCOM) ---
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF52840DK", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf52840dk-uart"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF5340DK",  ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf5340dk-uart"
+
+# --- ST boards: ST-LINK virtual COM port ---
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_NUCLEO_F446RE", SYMLINK+="raven/nucleo_f446re-uart"
+# F3 Discovery: only if its ST-LINK has a VCP; otherwise match the USB-UART adapter instead
+#SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_F3DISCOVERY", SYMLINK+="raven/f3discovery-uart"
+
+# --- Yocto target console through a USB-UART adapter (FTDI / CP210x / CH340: adjust vendor) ---
+#SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{serial}=="TODO_RPI5_UART", SYMLINK+="raven/rpi5-uart"
