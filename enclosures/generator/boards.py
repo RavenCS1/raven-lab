@@ -1,0 +1,91 @@
+"""
+Board definitions. Dimensions in mm, PCB seen from the top:
+  x along pcb[0], y along pcb[1], (0,0) = bottom-left corner of the PCB outline. Sides: W (x=0), E (x=L), S (y=0), N (y=W).
+
+  below     – clearance under the PCB (battery holder, header pins sticking out underneath)
+  above     – clearance from the PCB top to the underside of the panel (tallest top-side part)
+  screws    – PCB mounting holes -> posts with a pilot hole (M3 self-tapping / M2.5 screw)
+  supports  – (x, y) extra support posts without a screw
+  tabs      – (side, pos, width[, reach]) frame tabs that clamp the PCB edge
+  ports     – wall cut-outs: side, pos (centre along the side), w, z0/z1 (relative to the PCB top)
+  windows   – okna w panelu (x0, y0, x1, y1)
+  buttons   – (x, y, dx, dy[, switch height]) button caps; dx/dy offsets the shaft
+  emblem    – (x, y, width) of the raven; ring – 'hex' frame or None; logo – raven variant
+
+Sources: the manufacturers' production files (Gerber, drill, pick-and-place):
+  nRF52840 DK PCA10056 3.0.3, nRF5340 DK PCA10095 2.0.0, nRF7002 EK PCA63556 1.0.0,
+  STM32F3DISCOVERY MB1035E, NUCLEO-F446RE MB1136C.
+"""
+
+# --- shared by the Nordic DKs (PCA10056 and PCA10095 have the same outline and holes) ---
+NORDIC_PCB = (136.525, 63.5)     # 5.375" x 2.5" (antenna tab on the right)
+NORDIC_HOLES = [(13.97, 7.62), (15.24, 55.88), (66.04, 12.7), (66.04, 40.64),
+                (90.17, 55.88), (96.52, 7.62), (128.27, 46.355)]
+# left edge: J6 Li-Po (y 12.8), P21 ext. supply (19.3), J2 USB J-Link (31.75),
+# P22 nRF current measurement (43.0), P23 VDD_HV (51.2) -> one port bay
+NORDIC_W_BAY = dict(side='W', pos=32.5, w=46.0, z0=-2.5, z1=6.5)
+NORDIC_POWER = dict(side='S', pos=6.0, w=11.0, z0=-1.0, z1=5.5)      # SW8 Power (lever on the bottom edge)
+NORDIC_WINDOW = (13.0, 3.0, 99.5, 60.5)                                 # Arduino, P24, switches, RESET
+
+BOARDS = {
+    # ------------------------------------------------------------ nRF52840 DK (PCA10056)
+    'nrf52840dk': dict(
+        file='nRF52840-DK', label='nRF52840 DK',
+        pcb=NORDIC_PCB, below=6.5, above=11.0,
+        screws=NORDIC_HOLES,
+        tabs=[('S', 35.0, 8), ('S', 60.0, 8), ('S', 129.0, 6), ('N', 40.0, 8), ('N', 88.0, 8), ('N', 128.0, 6),
+              ('E', 28.0, 8)],
+        ports=[NORDIC_W_BAY, NORDIC_POWER,
+               dict(side='S', pos=89.73, w=13, z0=-2.5, z1=6.0)],            # J3 nRF USB
+        windows=[NORDIC_WINDOW, (108.5, 47.8, 120.5, 56.2)],                 # + LED1-4
+        buttons=[(105.65, 13.83, 0, 0), (115.91, 13.83, 0, 0),              # BUTTON 1, 2
+                 (105.65, 4.50, 0, 0.7), (115.91, 4.50, 0, 0.7)],          # BUTTON 3, 4
+        emblem=(117.5, 31.5, 28.0), ring=None,
+    ),
+    # ------------------------------------------------------------ nRF5340 DK (PCA10095) + nRF7002 EK
+    # the EK sits on the Arduino headers: DK sockets 8.5 + EK pins 2.5 + PCB 1.6 + EK sockets 8.5 = 21.1 mm
+    'nrf5340dk_nrf7002ek': dict(
+        file='nRF5340-DK_nRF7002-EK', label='nRF5340 DK + nRF7002 EK',
+        pcb=NORDIC_PCB, below=6.5, above=23.5,
+        screws=NORDIC_HOLES,
+        tabs=[('S', 35.0, 8), ('S', 60.0, 8), ('S', 129.0, 6), ('N', 40.0, 8), ('N', 88.0, 8), ('N', 128.0, 6),
+              ('E', 28.0, 8)],
+        ports=[NORDIC_W_BAY, NORDIC_POWER,
+               dict(side='N', pos=109.23, w=13, z0=-2.5, z1=6.0)],           # J3 nRF USB (top edge)
+        windows=[NORDIC_WINDOW, (121.8, 51.0, 132.4, 59.6)],                 # + LED1-4
+        buttons=[(110.58, 13.83, 0, 0), (120.84, 13.83, 0, 0),
+                 (110.58, 4.50, 0, 0.7), (120.84, 4.50, 0, 0.7)],
+        emblem=(117.0, 31.5, 28.0), ring=None,
+    ),
+    # ------------------------------------------------------------ STM32F3DISCOVERY (MB1035E)
+    # 66 x 97 mm, no mounting holes. P1/P2 2x25 (x 5.1-10.1 and 55.9-60.9; y 1-64.5), pins down.
+    'f3discovery': dict(
+        file='STM32F3DISCOVERY', label='STM32F3 DISCOVERY',
+        pcb=(66.0, 97.0), below=11.0, above=12.0,
+        supports=[(1.8, 2.5), (64.2, 2.5), (33.0, 2.5), (2.0, 33.0), (64.0, 33.0), (2.0, 60.0), (64.0, 60.0),
+                  (3.0, 94.0), (63.0, 94.0)], post_r=1.4,
+        tabs=[('N', 14.0, 6), ('N', 44.75, 6), ('S', 33.0, 8), ('W', 80.0, 8), ('E', 80.0, 8)],
+        ports=[dict(side='N', pos=33.00, w=13, z0=-2.0, z1=6.5),     # CN1 USB ST-LINK
+               dict(side='N', pos=56.49, w=13, z0=-2.0, z1=6.5)],    # CN2 USB USER
+        # P1/P2, B1 USER, B2 RESET, LED compass; between the headers the window starts higher (LD10 from y=3.96
+        # stays visible) so the strip under the window is not cut through by the bottom tab notch
+        windows=[(2.5, 3.6, 63.5, 65.5), (2.5, 2.0, 11.0, 6.0), (55.0, 2.0, 63.5, 6.0)],
+        win_ch=0.3, ribs=[(11.5, 0.8, 54.5, 3.6, 2.0), (0.6, 2.0, 2.0, 65.0, 2.0), (64.0, 2.0, 65.4, 65.0, 2.0)],
+        emblem=(33.0, 80.5, 32.0), ring=None,
+    ),
+    # ------------------------------------------------------------ NUCLEO-F446RE (MB1136C)
+    # 69,96 x 82,47 mm. Morpho CN7/CN10 (x 2-7 i 63-68, y 3,8-52), przyciski B1/B2 y 53,3,
+    # ST-LINK snap-off line at y ~57.5. Three mounting holes.
+    'nucleo_f446re': dict(
+        file='NUCLEO-F446RE', label='NUCLEO-F446RE',
+        pcb=(69.96, 82.47), below=10.0, above=12.0,
+        screws=[(43.87, 2.49), (10.85, 54.56), (59.11, 53.29)], screw_post_r=2.6,
+        supports=[(1.5, 59.2), (66.5, 60.5)], post_r=1.1,
+        tabs=[('N', 8.0, 6), ('N', 62.0, 6), ('S', 30.0, 8), ('S', 58.0, 6, 3.6), ('W', 66.0, 8), ('E', 66.0, 8)],
+        ports=[dict(side='N', pos=47.04, w=13, z0=-2.0, z1=6.5)],    # CN1 USB mini-B ST-LINK
+        # Arduino, morpho, B1/B2, LD2; between CN8 and CN9 the window starts higher (only silkscreen text below)
+        windows=[(2.5, 4.0, 67.5, 57.0), (2.5, 2.5, 15.0, 6.5), (53.9, 2.5, 67.5, 6.5)],
+        win_ch=0.3, ribs=[(15.5, 0.8, 53.5, 4.0, 2.0), (0.6, 2.5, 1.8, 56.5, 2.0), (68.3, 3.0, 69.3, 56.5, 2.0)],
+        emblem=(35.0, 69.5, 26.0), ring=None,
+    ),
+}

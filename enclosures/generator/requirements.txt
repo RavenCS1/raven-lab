@@ -1,0 +1,7 @@
+# Core: geometry + STL/3MF export (enough for `build_all.py --no-render` and `plates.py`)
+manifold3d>=3.5
+numpy>=2.0
+shapely>=2.0
+triangle>=20250106
+matplotlib>=3.9      # text engraving (TextPath)
+trimesh>=4.0

@@ -1,0 +1,143 @@
+# Enclosures
+
+Parametric snap-together enclosures for the lab's dev boards, with a low-poly raven inlay.
+Board outlines, mounting holes, connectors and LEDs come from the manufacturers' production files
+(Gerber, drill, pick-and-place), not from calipers.
+
+![Panel close-up](../docs/img/panel_closeup.png)
+
+## What to print
+
+Each board folder in [`models/`](models/) has one STL per part and a ready plate for the
+Bambu Lab A1 (`*_plate_A1.3mf`, every part already in print orientation, no supports).
+
+| Part | File | Print orientation |
+|---|---|---|
+| 1. Base | `*_1_base.stl` | bottom on the bed |
+| 2. Frame (lid) | `*_2_frame.stl` | upside down |
+| 3. Panel | `*_3_panel.stl` | face on the bed (same texture as the frame) |
+| 4. Raven inlay *(optional)* | `*_4_raven.stl` | face up, any colour |
+| 5. Button caps (Nordic only) | `*_5_caps.stl` | cap on the bed |
+
+Mixed plates in [`plates/`](plates/):
+
+| Plate | Contents |
+|---|---|
+| `ravens_A1.3mf` | all four ravens, each named after the enclosure it fits |
+| `nrf5340_caps_A1.3mf` | the four long snap caps for the nRF5340 gateway |
+| `stm_petg_reprint_A1.3mf` | NUCLEO base + frame + panel, F3 panel, gateway caps (one PETG night) |
+
+**Each enclosure has its own raven size.** Ravens from one enclosure won't fit another.
+
+| Enclosure | Raven width |
+|---|---|
+| nRF52840 DK, nRF5340 DK gateway | 28 mm (same file fits both) |
+| STM32F3DISCOVERY | 32 mm |
+| NUCLEO-F446RE | 26 mm |
+
+An empty pocket also looks good: it leaves an embossed raven silhouette, so the inlay is optional.
+
+## Material
+
+| | Base, frame, panel | Raven | Button caps |
+|---|---|---|---|
+| PLA | ✅ easiest | ✅ | ✅ |
+| PETG | ✅ snaps are more forgiving | ✅ | ✅ recommended |
+| PETG-CF | ✅ **hardened steel nozzle only**, stiffer snaps | ✅ | ❌ the snap halves crack |
+
+The A1 ships with a 0.4 mm stainless steel nozzle. Bambu Lab advises against printing carbon- or
+glass-filled filaments with it, because it wears out quickly.
+
+## Print settings (Bambu Lab A1, Textured PEI)
+
+- **Fast and good enough:** `0.20mm Standard @BBL A1`, default walls.
+- **Best surface (overnight):** import [`presets/Raven enclosure PETG 0.12 @BBL A1.json`](presets/)
+  (*File → Import → Import Configs…*). It is `0.12mm High Quality @BBL A1` with
+  4 walls, the Arachne wall generator, an aligned seam and ironing off. Printer and filament profiles
+  stay your own system presets.
+- **Ravens:** 0.08–0.12 mm layers, Arachne (thin beak), seam *Back* (keeps it off the beak),
+  100 % infill (rectilinear).
+- Wash the plate with warm water and dish soap before panels; IPA alone isn't enough on Textured PEI.
+- Leave *auto brim* on: Bambu adds a brim to the tall caps so they don't tip over.
+- Don't change *elephant foot compensation*; the clearances below already account for it.
+
+## Assembly
+
+1. **Board → base.** Lay the PCB on the posts; Nordic and Nucleo boards get screws in the mounting
+   holes (2.5 mm pilot holes for M3 self-tapping or M2.5 screws). The F3 Discovery has no
+   mounting holes and simply rests on support posts.
+2. **Panel → frame.** Push the panel into the frame **from below** until the wedges click on all
+   sides.
+3. **Button caps (Nordic).** Push each cap through its hole from the top until the barb clicks under
+   the panel. Only the top ~10 mm of the shaft is split; on the gateway the split is a closed
+   window under the cap head and the long lower shaft is solid, so it doesn't snap off.
+   To remove a cap, squeeze the two halves from under the panel.
+
+   ![Gateway cap](../docs/img/gateway_cap_section.png)
+4. **Frame → base.** Press the lid onto the base; the detents on all four walls hold it.
+   A thumbnail notch helps to open it again.
+5. **Raven (optional).** Dry-fit first, then glue (below).
+
+### Gluing the raven with cyanoacrylate gel
+
+- Dry-fit: the alignment base should drop into the pocket without force (0.35 mm clearance per side).
+- Put **3–5 small dots** of gel in the middle of the pocket, not along the edges. A bead at the edge
+  squeezes out and leaves a white haze (CA "blooming") on dark PETG/PLA.
+- Press for 20–30 s and wipe any squeeze-out with a dry toothpick right away, before it skins.
+- Leave the lid open to air for an hour; trapped CA fumes cause the white haze.
+- On PETG, lightly scuff the raven's alignment base with fine sandpaper for a stronger bond.
+- Skip the activator spray: it fogs the surface.
+
+## Clearances
+
+| Joint | Clearance |
+|---|---|
+| PCB ↔ wall | 0.5 mm per side |
+| Base ↔ frame rabbet | 0.15 mm, detents on every wall |
+| Panel ↔ frame | 0.25 mm |
+| Raven ↔ pocket | 0.15 mm (pocket) + 0.2 mm (narrower raven base) per side |
+| Button cap shaft ↔ hole | 5.0 mm in 5.6 mm, barb 0.2 mm |
+
+All parameters are in the `P` dictionary at the top of [`generator/enclosure.py`](generator/enclosure.py).
+
+## Generator
+
+```bash
+cd generator
+pip install -r requirements.txt               # core: STL + 3MF
+python build_all.py                           # all boards -> ../models (add --no-render on headless boxes)
+python build_all.py nucleo_f446re             # one board
+python plates.py                              # mixed plates -> ../plates
+python verify.py                              # collisions + watertight STL (used by CI)
+python check.py                               # collision report per part pair
+python emblem_variants.py                     # docs/img/emblem_variants.png (needs the render extras)
+```
+
+PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
+`PYOPENGL_PLATFORM=osmesa` on a headless Linux box).
+
+### Adding a board
+
+1. Download the board's production files (Gerber, drill, pick-and-place) from the manufacturer into
+   `hardware-files/` (git-ignored; point `RAVEN_HW_DIR` elsewhere if you keep them outside the repo).
+2. Add an entry to [`generator/boards.py`](generator/boards.py): PCB outline, `below`/`above`
+   clearances, mounting holes, ports, windows, tabs, buttons, raven position. The docstring at the top
+   lists every key.
+3. `python overlay.py <board>` draws the enclosure features over the board's silkscreen. Check that
+   windows, ports and tabs land where they should.
+4. `python build_all.py <board> && python verify.py`, then print the panel first: it's the fastest
+   part to check fit.
+
+## Revision notes
+
+| Version | Change |
+|---|---|
+| v3 | wedge latches hold the panel in the frame |
+| v4 | larger base/frame detents |
+| v5–v7 | snap-in button caps; softer barb |
+| v6 | panel printed face-down, raven as a separate inlay (same texture as the frame) |
+| v8 | raven alignment base 0.2 mm narrower per side (elephant foot on both parts) |
+| v9 | gateway caps: split only in a short window under the head, solid long shaft |
+| v10 | F3 / Nucleo panels: window raised between the headers, smaller window chamfer, 2 mm ribs under narrow strips (they used to fall apart on the bed). Fit the v9 frames and bases. |
+
+![STM panels with ribs](../docs/img/stm_panels_ribs.png)

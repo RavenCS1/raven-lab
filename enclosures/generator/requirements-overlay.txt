@@ -1,0 +1,5 @@
+# overlay.py: enclosure features drawn over the maker's silkscreen (needs RAVEN_HW_DIR)
+-r requirements.txt
+gerbonara>=1.4
+cairosvg>=2.7
+Pillow>=10

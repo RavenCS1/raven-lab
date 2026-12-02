@@ -1,0 +1,545 @@
+"""
+raven-lab — parametric enclosure generator for dev boards (3D printing, Bambu Lab A1).
+
+Every enclosure has 4 parts (+ optional button caps):
+  base   – tray with PCB posts and port cut-outs (printed bottom down)
+  frame  – lid frame with bezel and PCB clamp tabs (printed upside down)
+  panel  – panel snapped into the frame from below, with windows and the raven pocket (printed face down)
+  raven  – low-poly raven inlay (separate part -> any colour, glued into the pocket)
+
+Board coordinates: x along the PCB length, y along its width, (0,0) = bottom-left
+corner of the PCB seen from the top. Sides: W (x=0), E (x=L), S (y=0), N (y=W).
+"""
+import json, math, sys
+import numpy as np
+import manifold3d as m3
+from manifold3d import Manifold, CrossSection, JoinType
+
+import raven as rv
+
+# ---------------------------------------------------------------- global params
+P = dict(
+    wall=2.6,        # wall thickness
+    floor=2.0,       # floor thickness
+    clr=0.5,         # PCB <-> wall clearance (per side)
+    c_in=1.0,        # pocket corner chamfer (must be <= 2*clr)
+    rabbet=3.0,      # base/frame rabbet height
+    jclr=0.15,       # rabbet clearance
+    split=6.0,       # split height above the PCB top
+    bezel=1.2,       # bezel thickness above the panel
+    bez_lip=1.8,     # ile ramka zachodzi na panel
+    panel_t=2.0,     # panel plate (printed face down)
+    inlay_d=0.8,     # raven pocket depth
+    inlay_clr=0.15,  # pocket clearance around the raven outline (panel side)
+    inlay_fit=0.2,   # raven's alignment base is this much narrower per side -> 0.35 mm total
+    pclr=0.25,       # panel <-> frame clearance
+    top_ch=1.6,      # lid top edge chamfer
+    bot_ch=0.6,      # base bottom edge chamfer
+    pcb_t=1.6,
+    foot_d=10.5, foot_depth=0.8,   # recesses for stick-on rubber feet
+    btn_hole=5.6, btn_shaft=5.0, btn_cap=9.0, btn_cap_h=2.2,   # button caps
+    btn_barb=0.2, snap_gap=0.5, btn_slot=1.5, slot_len=10.6,  # snap barb: split only 10.6 mm (same as nRF52840)
+    btn_gap=0.7, groove_d=3.8,                                # C-clip variant: groove under the panel
+    clip_t=1.2, clip_od=7.6, clip_open=3.2,                   # C-clip
+)
+
+
+# ---------------------------------------------------------------- 2D helpers
+def oct_rect(x0, y0, x1, y1, c):
+    c = max(0.0, min(c, (x1 - x0) / 2 - 0.01, (y1 - y0) / 2 - 0.01))
+    pts = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c),
+           (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    return CrossSection([np.array(pts)])
+
+
+def rect(x0, y0, x1, y1):
+    return CrossSection([np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])])
+
+
+def hexagon(cx, cy, r, rot=0.0):
+    pts = [(cx + r * math.cos(rot + k * math.pi / 3), cy + r * math.sin(rot + k * math.pi / 3)) for k in range(6)]
+    return CrossSection([np.array(pts)])
+
+
+def prism(cs, z0, z1):
+    return cs.extrude(z1 - z0).translate([0, 0, z0])
+
+
+def chamfered(cs, z0, z1, top=0.0, bot=0.0):
+    """Convex outline extruded with 45° chamfers top/bottom (hull of slabs)."""
+    eps = 0.01
+    slabs = []
+    if bot > 0:
+        slabs.append(prism(cs.offset(-bot, JoinType.Miter), z0, z0 + eps))
+    slabs.append(prism(cs, z0 + bot, z1 - top))
+    if top > 0:
+        slabs.append(prism(cs.offset(-top, JoinType.Miter), z1 - eps, z1))
+    return Manifold.batch_hull(slabs)
+
+
+def text_cs(txt, size, x, y, anchor='left'):
+    from matplotlib.textpath import TextPath
+    from matplotlib.font_manager import FontProperties
+    tp = TextPath((0, 0), txt, size=size, prop=FontProperties(family='DejaVu Sans', weight='bold'))
+    polys = [np.array(p) for p in tp.to_polygons() if len(p) > 2]
+    cs = CrossSection(polys, m3.FillRule.EvenOdd)
+    (bx0, by0), (bx1, by1) = cs.bounds()[:2], cs.bounds()[2:]
+    dx = {'left': -bx0, 'center': -(bx0 + bx1) / 2, 'right': -bx1}[anchor]
+    return cs.translate([x + dx, y - (by0 + by1) / 2])
+
+
+# ---------------------------------------------------------------- model
+class Box:
+    def __init__(self, b):
+        self.b = b
+        p = P
+        L, W = b['pcb'][0], b['pcb'][1]
+        self.off = p['wall'] + p['clr']                      # PCB origin in global XY
+        o = self.off
+        self.cav = oct_rect(o - p['clr'], o - p['clr'], o + L + p['clr'], o + W + p['clr'], p['c_in'])
+        self.mid = self.cav.offset(p['wall'] / 2, JoinType.Miter)
+        self.outer = self.cav.offset(p['wall'], JoinType.Miter)
+        self.skirt_in = self.cav.offset(p['wall'] / 2 + p['jclr'], JoinType.Miter)
+        self.Lo, self.Wo = L + 2 * o, W + 2 * o
+        self.z_pcb = p['floor'] + b['below']
+        self.z_top = self.z_pcb + p['pcb_t']
+        self.z_s = self.z_top + p['split']
+        self.z_lid = self.z_top + b['above'] + p['panel_t'] + p['bezel']        # top of lid (bezel top)
+        self.z_face = self.z_lid - p['bezel']                                    # visible panel face
+        self.z_pan = self.z_face - p['panel_t']                                  # panel underside
+
+    def long_wall_points(self, outline, frac=(0.3, 0.7)):
+        """Points on the two LONG walls of an outline: [(x, y, along_axis, outward_sign)]."""
+        x0, y0, x1, y1 = outline.bounds()
+        pts = []
+        if (x1 - x0) >= (y1 - y0):
+            for f in frac:
+                pts += [(x0 + (x1 - x0) * f, y0, 'x', -1), (x0 + (x1 - x0) * f, y1, 'x', 1)]
+        else:
+            for f in frac:
+                pts += [(x0, y0 + (y1 - y0) * f, 'y', -1), (x1, y0 + (y1 - y0) * f, 'y', 1)]
+        return pts
+
+    @staticmethod
+    def rod(x, y, z, axis, r, length):
+        c = Manifold.cylinder(length, r, r, 8)
+        c = c.rotate([0, 90, 0]) if axis == 'x' else c.rotate([-90, 0, 0])
+        return c.translate([x - length / 2, y, z] if axis == 'x' else [x, y - length / 2, z])
+
+    # PCB coords -> global
+    def g(self, x, y):
+        return x + self.off, y + self.off
+
+    def port_cut(self, port, z_hi):
+        """Box through the wall for a connector. port: side, pos, w, z0, z1 (z rel. PCB top)."""
+        p, b = P, self.b
+        L, W = b['pcb']
+        side, pos, w = port['side'], port['pos'], port['w']
+        z0 = self.z_top + port['z0']
+        z1 = z_hi if z_hi is not None else self.z_top + port['z1']
+        t = p['wall'] + p['clr'] + 2.0
+        if side in 'WE':
+            x = -1.0 if side == 'W' else self.Lo - t + 1.0
+            y0 = self.off + pos - w / 2
+            cs = rect(x, y0, x + t, y0 + w)
+        else:
+            y = -1.0 if side == 'S' else self.Wo - t + 1.0
+            x0 = self.off + pos - w / 2
+            cs = rect(x0, y, x0 + w, y + t)
+        return prism(cs, z0, z1)
+
+    # ------------------------------------------------ base
+    def base(self):
+        p, b = P, self.b
+        z_r = self.z_s - p['rabbet']
+        body = chamfered(self.outer, 0, z_r, bot=p['bot_ch']) + prism(self.mid, z_r - 0.01, self.z_s)
+        body = body - prism(self.cav, p['floor'], self.z_s + 1)
+        # PCB supports (hex posts) + extra ledges
+        posts = []
+        for (x, y) in b.get('supports', []):
+            gx, gy = self.g(x, y)
+            posts.append(prism(hexagon(gx, gy, b.get('post_r', 3.0), math.pi / 6), p['floor'] - 0.01, self.z_pcb))
+        if posts:
+            body = body + Manifold.batch_boolean(posts, m3.OpType.Add)
+        # screw posts under the PCB mounting holes (pilot hole for M3 self-tapping / M2.5)
+        pilots = []
+        for (x, y) in b.get('screws', []):
+            gx, gy = self.g(x, y)
+            body = body + prism(CrossSection.circle(b.get('screw_post_r', 3.0), 6).rotate(30).translate([gx, gy]), p['floor'] - 0.01, self.z_pcb)
+            pilots.append(prism(CrossSection.circle(b.get('pilot_d', 2.5) / 2, 20).translate([gx, gy]), p['floor'] - 0.6 + 1.2, self.z_pcb + 1))
+        # locating pins (optional, through PCB mounting holes)
+        for (x, y, d) in b.get('pins', []):
+            gx, gy = self.g(x, y)
+            body = body + prism(CrossSection.circle(d / 2 - 0.15, 24).translate([gx, gy]), self.z_pcb - 0.01, self.z_top + 1.2)
+            body = body + prism(CrossSection.circle(d / 2 + 1.6, 6).translate([gx, gy]), p['floor'] - 0.01, self.z_pcb)
+        # ports (open to the top so the board drops in)
+        cuts = [self.port_cut(pt, self.z_s + 1) for pt in b['ports']] + pilots
+        # pin-header / bottom-part relief pockets in the floor
+        for (x0, y0, x1, y1, d) in b.get('floor_pockets', []):
+            gx0, gy0 = self.g(x0, y0); gx1, gy1 = self.g(x1, y1)
+            cuts.append(prism(rect(gx0, gy0, gx1, gy1), p['floor'] - d, p['floor'] + 1))
+        # rubber feet recesses
+        fi = 9.0
+        for fx, fy in [(fi, fi), (self.Lo - fi, fi), (fi, self.Wo - fi), (self.Lo - fi, self.Wo - fi)]:
+            cuts.append(prism(CrossSection.circle(p['foot_d'] / 2, 6).translate([fx, fy]), -1, p['foot_depth']))
+        # engraved label under the floor (readable when flipped)
+        if b.get('label'):
+            t = text_cs(b['label'], 5.0, self.Lo / 2, self.Wo / 2, 'center').mirror([1, 0])
+            t = t.translate([self.Lo, 0])
+            cuts.append(prism(t, -1, 0.5))
+        # detent bumps on the tongue, all four walls (clear of ports and the pry notch)
+        z_d = self.z_s - p['rabbet'] / 2
+        bumps = [self.rod(x, y, z_d, ax, r, L) for (x, y, ax, r, L) in self.detent_layout(groove=False)]
+        # pry notch for a fingernail on the E/N short side, just under the lid skirt
+        x0, y0, x1, y1 = self.outer.bounds()
+        if (x1 - x0) >= (y1 - y0):
+            cuts.append(prism(rect(x1 - 1.2, (y0 + y1) / 2 - 7, x1 + 1, (y0 + y1) / 2 + 7), z_r - 2.5, z_r + 0.01))
+        else:
+            cuts.append(prism(rect((x0 + x1) / 2 - 7, y0 - 1, (x0 + x1) / 2 + 7, y0 + 1.2), z_r - 2.5, z_r + 0.01))
+        body = body + Manifold.batch_boolean(bumps, m3.OpType.Add)
+        return body - Manifold.batch_boolean(cuts, m3.OpType.Add)
+
+    # ------------------------------------------------ lid frame (print upside-down)
+    def frame(self):
+        p, b = P, self.b
+        z_r = self.z_s - p['rabbet']
+        body = chamfered(self.outer, z_r, self.z_lid, top=p['top_ch'])
+        body = body - prism(self.skirt_in, z_r - 1, self.z_s + p['jclr'])
+        body = body - prism(self.cav, self.z_s, self.z_lid - p['bezel'])
+        open_cs = self.cav.offset(-p['bez_lip'], JoinType.Miter)
+        body = body - prism(open_cs, self.z_lid - p['bezel'] - 1, self.z_lid + 1)
+        # corner pressers: triangular gussets pressing PCB corners
+        L, W = b['pcb']
+        o, a = self.off, b.get('presser_leg', 7.0)
+        corners = {'SW': (o, o, 1, 1), 'SE': (o + L, o, -1, 1), 'NW': (o, o + W, 1, -1), 'NE': (o + L, o + W, -1, -1)}
+        gus = []
+        for k in b.get('pressers', []):
+            cx, cy, sx, sy = corners[k]
+            cx, cy = cx - sx * (p['clr'] + 1.0), cy - sy * (p['clr'] + 1.0)   # reach into the wall
+            pts = [(cx, cy), (cx + sx * (a + 1.0), cy), (cx, cy + sy * (a + 1.0))]
+            if sx * sy < 0:
+                pts = pts[::-1]
+            # presses the PCB corner, hangs from the bezel (prints without support upside-down)
+            gus.append(self.clip_inside(prism(CrossSection([np.array(pts)]), self.z_top + 0.3, self.z_lid - p['bezel'] + 0.01)))
+        for t in b.get('tabs', []):
+            gus.append(self.tab_solid(t))
+        if gus:
+            body = body + Manifold.batch_boolean(gus, m3.OpType.Add)
+        # detent grooves
+        z_d = self.z_s - p['rabbet'] / 2
+        grooves = [self.rod(x, y, z_d, ax, r, L) for (x, y, ax, r, L) in self.detent_layout(groove=True)]
+        # also accept bases printed from v1-v3 (small bumps at 30% / 70% of the long walls)
+        grooves += [self.rod(x, y, z_d, ax, 0.6, 16) for (x, y, ax, sg) in self.long_wall_points(self.mid)]
+        cuts = grooves + [self.port_cut(pt, None) for pt in b['ports'] if self.z_top + pt['z1'] > z_r]
+        # snap ridges holding the panel (small overhang, prints fine upside-down)
+        return (body - Manifold.batch_boolean(cuts, m3.OpType.Add)), self.panel_snaps()
+
+    def tab_footprint(self, t, grow=0.0):
+        """Edge tab: (side, pos, w). Reaches from the wall to bez_lip inside the cavity."""
+        p = P
+        side, pos, w = t[:3]
+        x0, y0, x1, y1 = self.cav.bounds()
+        d = (t[3] if len(t) > 3 else p['bez_lip']) + grow
+        if side in 'NS':
+            gx = self.off + pos
+            ys = (y0 - 1.0, y0 + d) if side == 'S' else (y1 - d, y1 + 1.0)
+            return rect(gx - w / 2 - grow, ys[0], gx + w / 2 + grow, ys[1])
+        gy = self.off + pos
+        xs = (x0 - 1.0, x0 + d) if side == 'W' else (x1 - d, x1 + 1.0)
+        return rect(xs[0], gy - w / 2 - grow, xs[1], gy + w / 2 + grow)
+
+    def tab_solid(self, t):
+        tab = self.clip_inside(prism(self.tab_footprint(t), self.z_top + 0.3, self.z_face + 0.01))
+        # the part of a deep tab that reaches past the bezel stays below the panel
+        opening = self.cav.offset(-P['bez_lip'], JoinType.Miter)
+        return tab - prism(opening, self.z_pan - 0.2, self.z_lid + 1)
+
+    def clip_inside(self, man):
+        """Below the split, keep pressers 0.25 mm away from the base tongue."""
+        zc = self.z_s + 0.5
+        inner = prism(self.cav.offset(-0.25, JoinType.Miter), -1, zc)
+        upper = prism(self.outer.offset(1, JoinType.Miter), zc, 999)
+        return man ^ (inner + upper)
+
+    def detent_layout(self, groove=False):
+        """Lid/base click detents on the rabbet: (x, y, axis, radius, length) in global coords.
+        Bump sits on the tongue's outer face and sticks out (r - 0.1) past the mid line;
+        the frame skirt has a matching groove with 0.15 mm slack."""
+        p, b = P, self.b
+        x0, y0, x1, y1 = self.mid.bounds()
+        longx = (x1 - x0) >= (y1 - y0)
+        out = []
+        for side in 'SNWE':
+            along_x = side in 'SN'
+            lo, hi = (x0, x1) if along_x else (y0, y1)
+            longw = along_x == longx
+            L = 16.0 if longw else 12.0
+            r = 0.70 if longw else 0.55
+            avoid = []
+            for pt in b['ports']:
+                if pt['side'] == side:
+                    g = self.off + pt['pos']; avoid.append((g - pt['w'] / 2 - 3, g + pt['w'] / 2 + 3))
+            # pry notch: E side for x-long boxes, S side otherwise
+            if (longx and side == 'E') or (not longx and side == 'S'):
+                c = (lo + hi) / 2; avoid.append((c - 10, c + 10))
+            fr = (0.2, 0.5, 0.8, 0.35, 0.65) if longw else (0.5, 0.25, 0.75)
+            chosen = []
+            for f in fr:
+                c = lo + (hi - lo) * f
+                a0, a1 = c - L / 2, c + L / 2
+                if a0 < lo + 8 or a1 > hi - 8: continue
+                if any(not (a1 < n0 or a0 > n1) for n0, n1 in avoid): continue
+                if any(abs(c - cc) < L + 6 for cc in chosen): continue
+                chosen.append(c)
+                if len(chosen) >= (3 if longw else 1): break
+            for c in chosen:
+                if groove:
+                    rr, LL, off = r + 0.15, L + 2, 0.0
+                else:
+                    rr, LL, off = r, L, 0.1          # centre 0.1 mm inside the tongue
+                if side == 'S':   out.append((c, y0 + off, 'x', rr, LL))
+                elif side == 'N': out.append((c, y1 - off, 'x', rr, LL))
+                elif side == 'W': out.append((x0 + off, c, 'y', rr, LL))
+                else:             out.append((x1 - off, c, 'y', rr, LL))
+        return out
+
+    def wedge(self, side, pos, length, depth):
+        """Snap wedge on the inner wall just below the panel: flat top holds the panel,
+        sloped underside lets it click in from below (prints upside-down without support)."""
+        x0, y0, x1, y1 = self.cav.bounds()
+        zt = self.z_pan - 0.05
+        tri = CrossSection([np.array([(-0.4, 0.0), (-0.4, -(depth + 0.4) * 1.6), (depth, 0.0)])])   # CCW
+        w = tri.extrude(length)                      # X: inward, Y: up, Z: along wall
+        if side == 'S':   # inward +y
+            M = [[0, 0, 1, pos - length / 2], [1, 0, 0, y0], [0, 1, 0, zt]]
+        elif side == 'N': # inward -y (proper rotations only: det = +1)
+            M = [[0, 0, -1, pos + length / 2], [-1, 0, 0, y1], [0, 1, 0, zt]]
+        elif side == 'W': # inward +x
+            M = [[1, 0, 0, x0], [0, 0, -1, pos + length / 2], [0, 1, 0, zt]]
+        else:             # E, inward -x
+            M = [[-1, 0, 0, x1], [0, 0, 1, pos - length / 2], [0, 1, 0, zt]]
+        return w.transform(np.array(M, float))
+
+    def snap_layout(self):
+        """Wedges on every wall, kept clear of tab notches and corners."""
+        p, b = P, self.b
+        x0, y0, x1, y1 = self.cav.bounds()
+        out = []
+        for side in 'SNWE':
+            lo, hi = (x0, x1) if side in 'SN' else (y0, y1)
+            span = hi - lo
+            longw = span >= max(x1 - x0, y1 - y0) - 1
+            length = min(18.0, span * 0.22) if longw else min(12.0, span * 0.2)
+            depth = 0.75 if longw else 0.5
+            fracs = (0.12, 0.3, 0.5, 0.7, 0.88) if longw else (0.5, 0.3, 0.7)
+            notches = []
+            for t in b.get('tabs', []):
+                if t[0] == side:
+                    g = self.off + t[1]
+                    notches.append((g - t[2] / 2 - 1.5, g + t[2] / 2 + 1.5))
+            chosen = []
+            for f in fracs:
+                c = lo + span * f
+                a0, a1 = c - length / 2, c + length / 2
+                if a0 < lo + 6 or a1 > hi - 6: continue
+                if any(not (a1 < n0 or a0 > n1) for n0, n1 in notches): continue
+                if any(abs(c - cc) < length + 4 for cc in chosen): continue
+                chosen.append(c)
+                if len(chosen) >= (3 if longw else 1): break
+            out += [(side, c, length, depth) for c in chosen]
+        return out
+
+    def panel_snaps(self):
+        return Manifold.batch_boolean([self.wedge(*w) for w in self.snap_layout()], m3.OpType.Add)
+
+    # ------------------------------------------------ panel (print face-up)
+    def panel_outline(self):
+        p, b = P, self.b
+        a = (b.get('presser_leg', 7.0) + 1.6) if b.get('pressers') else p['c_in']
+        x0, y0, x1, y1 = self.cav.offset(-p['pclr'], JoinType.Miter).bounds()
+        return oct_rect(x0, y0, x1, y1, a)
+
+    def raven_footprint(self, grow=0.0):
+        rel = self.raven_relief()
+        cs = rel.slice(self.z_face + 0.05)
+        # closing: fills hair-line gaps (between legs and branch) that would pinch the mesh
+        cs = cs.offset(0.3, JoinType.Round, circular_segments=16).offset(-0.3, JoinType.Round, circular_segments=16)
+        cs = cs.simplify(0.01)
+        return cs.offset(grow, JoinType.Round, circular_segments=16).simplify(0.01) if grow else cs
+
+    def panel(self, with_raven=False):
+        """Flat plate under the bezel. Printed face-down on the bed, so its visible face gets
+        the same plate texture as the frame. Raven sits in a shallow pocket."""
+        p, b = P, self.b
+        fl = self.panel_outline()
+        for t in b.get('tabs', []):
+            fl = fl - self.tab_footprint(t, grow=0.35)
+        body = prism(fl, self.z_pan, self.z_face)
+        cuts = []
+        for wdw in b.get('windows', []):
+            x0, y0, x1, y1 = wdw[:4]
+            gx0, gy0 = self.g(x0, y0); gx1, gy1 = self.g(x1, y1)
+            ch = b.get('win_ch', 0.8)
+            lo = prism(oct_rect(gx0, gy0, gx1, gy1, 1.2), self.z_pan - 1, self.z_face - ch + 0.01)
+            cuts.append(Manifold.batch_hull([prism(oct_rect(gx0, gy0, gx1, gy1, 1.2), self.z_face - ch, self.z_face - ch + 0.01),
+                                             prism(oct_rect(gx0 - ch, gy0 - ch, gx1 + ch, gy1 + ch, 1.2 + ch * 0.4), self.z_face + 0.01, self.z_face + 0.02)]) + lo)
+        for bt in b.get('buttons', []):
+            gx, gy = self.g(bt[0] + bt[2], bt[1] + bt[3])
+            cuts.append(prism(CrossSection.circle(P['btn_hole'] / 2, 32).translate([gx, gy]), self.z_pan - 1, self.z_face + 1))
+        for (x, y, d) in b.get('holes', []):
+            gx, gy = self.g(x, y)
+            cuts.append(prism(CrossSection.circle(d / 2, 6).translate([gx, gy]), self.z_pan - 1, self.z_face + 1))
+        # raven pocket
+        cuts.append(prism(self.raven_footprint(p['inlay_clr']), self.z_face - p['inlay_d'], self.z_face + 1))
+        if b.get('engrave') and b['engrave'][3]:
+            tx, ty, size, txt = b['engrave']
+            gx, gy = self.g(tx, ty)
+            cuts.append(prism(text_cs(txt, size, gx, gy, 'left'), self.z_face - 0.5, self.z_face + 1))
+        out = body - Manifold.batch_boolean(cuts, m3.OpType.Add)
+        # stiffening ribs under narrow strips (board coords + depth); they follow the solid part of the
+        # panel only, so they keep clear of tab notches and of the window
+        ribs = b.get('ribs', [])
+        if ribs:
+            back = out.slice(self.z_pan + 0.05)
+            for (x0, y0, x1, y1, d) in ribs:
+                gx0, gy0 = self.g(x0, y0); gx1, gy1 = self.g(x1, y1)
+                cs = back ^ rect(gx0, gy0, gx1, gy1)
+                out = out + prism(cs, self.z_pan - d, self.z_pan + 0.05)
+        return out
+
+    def plungers(self, retain='snap'):
+        """Button caps: hex cap floating 0.8 mm above the panel, shaft resting on the tactile switch."""
+        p, b = P, self.b
+        out = []
+        for bt in b.get('buttons', []):
+            x, y, dx, dy = bt[:4]
+            bh = bt[4] if len(bt) > 4 else 2.5
+            gx, gy = self.g(x + dx, y + dy)
+            z_btn = self.z_top + bh
+            z_cap0 = self.z_face + 0.8
+            shaft = prism(CrossSection.circle(P['btn_shaft'] / 2, 32).translate([gx, gy]), z_btn, z_cap0 + 0.01)
+            cap_cs = hexagon(gx, gy, P['btn_cap'] / 2, 0)
+            cap = chamfered(cap_cs, z_cap0, z_cap0 + P['btn_cap_h'], top=0.7)
+            # foot centred on the switch actuator even when the shaft is offset
+            foot = prism(CrossSection.circle(1.9, 24).translate([gx - dx, gy - dy]), z_btn, z_btn + 1.0)
+            foot = Manifold.batch_hull([foot, prism(CrossSection.circle(P['btn_shaft'] / 2, 32).translate([gx, gy]), z_btn + 1.0, z_btn + 1.6)])
+            part = shaft + cap + foot
+            if retain == 'clip':
+                # solid shaft with a groove just under the panel; a printed C-clip snaps into it
+                zl = self.z_pan - P['btn_gap']                       # clip top (retention face)
+                g0, g1 = zl - P['clip_t'] - 0.15, zl + 0.15
+                ring = prism(CrossSection.circle(P['btn_shaft'] / 2 + 1, 32).translate([gx, gy]), g0, g1) - \
+                    prism(CrossSection.circle(P['groove_d'] / 2, 32).translate([gx, gy]), g0 - 1, g1 + 1)
+                out.append(part - ring)
+                continue
+            # snap barb just under the panel; only the top ~10 mm of the shaft is split (two springy
+            # halves), the rest stays solid so long caps (gateway) don't snap off
+            zl = self.z_pan - P['snap_gap']                      # retention face of the barb
+            r0, rb = P['btn_shaft'] / 2, P['btn_hole'] / 2 + P['btn_barb']
+            barb = Manifold.cylinder(1.4, r0 - 0.15, rb, 32).translate([gx, gy, zl - 1.7]) + \
+                Manifold.cylinder(0.3, rb, rb, 32).translate([gx, gy, zl - 0.3])
+            s_top = zl + 1.6
+            s_bot = s_top - P['slot_len']
+            if s_bot <= z_btn - 1:
+                s_bot = z_btn - 1        # short cap (nRF52840): slot open at the foot, as before
+            else:
+                # long cap (gateway): closed window from just under the head down past the barb, so each
+                # half is a beam held at both ends -> springy at the barb, but nothing long hangs free
+                s_top = z_cap0 - 0.2
+                s_bot = zl - 9.0
+            slot = Manifold.cube([P['btn_slot'], 2 * rb + 2, s_top - s_bot]).translate([gx - P['btn_slot'] / 2, gy - rb - 1, s_bot])
+            out.append(part + barb - slot)
+        return out
+
+    def clips(self):
+        """C-clips that snap into the cap groove under the panel (one per button), in assembled position."""
+        out = []
+        for bt in self.b.get('buttons', []):
+            gx, gy = self.g(bt[0] + bt[2], bt[1] + bt[3])
+            zl = self.z_pan - P['btn_gap']
+            ring = CrossSection.circle(P['clip_od'] / 2, 48) - CrossSection.circle(P['groove_d'] / 2 + 0.05, 48)
+            gap = rect(-P['clip_open'] / 2, -P['clip_od'], P['clip_open'] / 2, 0)    # opening (towards -y)
+            c = (ring - gap).translate([gx, gy])
+            out.append(prism(c, zl - P['clip_t'], zl))
+        return out
+
+    def raven_relief(self, base_depth=0.0):
+        b = self.b
+        ex, ey, ew = b['emblem']
+        gx, gy = self.g(ex, ey)
+        man, *_ = rv.relief_mesh_design(b.get('logo', 'perched'), ew, h_scale=b.get('emblem_h', 1.0), base_depth=base_depth)
+        man = man.translate([gx, gy, self.z_face])
+        ring = b.get('ring', 'hex')
+        if ring:
+            R = b.get('ring_r', ew * 0.70)
+            outer = hexagon(gx + ew * 0.01, gy - ew * 0.01, R, 0.0)
+            band = outer - outer.offset(-1.3, JoinType.Miter)
+            man = man + prism(band, self.z_face - 0.01, self.z_face + 0.6)
+        return man
+
+    def raven(self):
+        """Separate inlay, printed face-up and glued into the panel pocket.
+        Relief keeps the full outline (it sits on the panel face); only the alignment base that
+        goes into the pocket is slimmer, so first-layer squish on both parts can't jam it."""
+        rel = self.raven_relief()
+        fp = self.raven_footprint(-P['inlay_fit'])          # same cleaned outline as the pocket
+        base = prism(fp, self.z_face - P['inlay_d'] + 0.1, self.z_face + 0.2)
+        return rel + base
+
+    def pcb_dummy(self):
+        L, W = self.b['pcb']
+        gx, gy = self.g(0, 0)
+        return Manifold.cube([L, W, P['pcb_t']]).translate([gx, gy, self.z_pcb])
+
+
+# ---------------------------------------------------------------- export
+def to_stl(man, path):
+    mesh = man.to_mesh()
+    V = np.asarray(mesh.vert_properties)[:, :3]
+    T = np.asarray(mesh.tri_verts)
+    import trimesh
+    trimesh.Trimesh(V, T, process=False).export(path)
+
+
+def write_3mf(objects, path):
+    """objects: list of (name, [(part_name, Manifold), ...], (tx, ty)) -> one 3MF, each object = parts."""
+    import zipfile
+    res, items, oid = [], [], 1
+    for name, parts, (tx, ty) in objects:
+        comp_ids = []
+        for pname, man in parts:
+            mesh = man.to_mesh()
+            V = np.asarray(mesh.vert_properties)[:, :3]
+            T = np.asarray(mesh.tri_verts)
+            vs = ''.join(f'<vertex x="{x:.4f}" y="{y:.4f}" z="{z:.4f}"/>' for x, y, z in V)
+            ts = ''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in T)
+            res.append(f'<object id="{oid}" name="{pname}" type="model"><mesh><vertices>{vs}</vertices>'
+                       f'<triangles>{ts}</triangles></mesh></object>')
+            comp_ids.append(oid); oid += 1
+        if len(comp_ids) == 1:
+            items.append(f'<item objectid="{comp_ids[0]}" transform="1 0 0 0 1 0 0 0 1 {tx:.3f} {ty:.3f} 0"/>')
+        else:
+            comps = ''.join(f'<component objectid="{c}"/>' for c in comp_ids)
+            res.append(f'<object id="{oid}" name="{name}" type="model"><components>{comps}</components></object>')
+            items.append(f'<item objectid="{oid}" transform="1 0 0 0 1 0 0 0 1 {tx:.3f} {ty:.3f} 0"/>'); oid += 1
+    model = ('<?xml version="1.0" encoding="UTF-8"?>'
+             '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+             '<metadata name="Application">raven-lab enclosure generator</metadata>'
+             '<resources>' + ''.join(res) + '</resources><build>' + ''.join(items) + '</build></model>')
+    ct = ('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+          '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+    rels = ('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('[Content_Types].xml', ct)
+        z.writestr('_rels/.rels', rels)
+        z.writestr('3D/3dmodel.model', model)
+
+
+def print_orient(man, flip=False):
+    """Move part to print orientation: optionally upside-down, min corner at origin."""
+    if flip:
+        man = man.rotate([180, 0, 0])
+    (x0, y0, z0, x1, y1, z1) = man.bounding_box()
+    return man.translate([-x0, -y0, -z0])
