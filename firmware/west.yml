@@ -1,0 +1,25 @@
+# West manifest for the lab's firmware (topology: repo = manifest repo, Zephyr next to it).
+#
+#   west init -l firmware      # in the repo root, or in a workspace that contains this repo
+#   west update
+#   west build -b nrf52840dk/nrf52840 firmware/hil-smoke
+#
+# Only the modules the four lab boards need are pulled in (allowlist).
+manifest:
+  self:
+    path: firmware
+
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.0
+      import:
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - hal_nordic
+          - hal_stm32
