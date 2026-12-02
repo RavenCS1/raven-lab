@@ -1,0 +1,49 @@
+name: firmware
+
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hil-smoke:
+    name: hil-smoke (${{ matrix.id }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:          # ids and targets must match hil/inventory.yaml
+          - id: nrf52840dk
+            board: nrf52840dk/nrf52840
+          - id: nrf5340dk_nrf7002ek
+            board: nrf5340dk/nrf5340/cpuapp
+          - id: f3discovery
+            board: stm32f3_disco@E
+          - id: nucleo_f446re
+            board: nucleo_f446re
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Zephyr workspace (west.yml in firmware/)
+        uses: zephyrproject-rtos/action-zephyr-setup@v1
+        with:
+          app-path: firmware
+          toolchains: arm-zephyr-eabi
+      - name: Build
+        run: west build -p -b "${{ matrix.board }}" firmware/hil-smoke -d "build/${{ matrix.id }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hil-smoke-${{ matrix.id }}
+          path: |
+            build/${{ matrix.id }}/zephyr/zephyr.elf
+            build/${{ matrix.id }}/zephyr/zephyr.hex
+          if-no-files-found: error
+          retention-days: 30

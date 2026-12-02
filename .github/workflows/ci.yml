@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enclosures:
+    name: enclosures (generate + verify)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: enclosures/generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: enclosures/generator/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Committed models are sound
+        run: python verify.py
+      - name: Generator still builds every board
+        run: |
+          python build_all.py --no-render --out "$RUNNER_TEMP/models"
+          python verify.py --models "$RUNNER_TEMP/models"
+          python plates.py --out "$RUNNER_TEMP/plates"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enclosures
+          path: |
+            ${{ runner.temp }}/models
+            ${{ runner.temp }}/plates
+          retention-days: 14
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yamllint kas -r hil/requirements.txt
+      - name: Python compiles
+        run: python -m compileall -q hil enclosures/generator
+      - name: YAML
+        run: yamllint -s .
+      - name: kas files match the kas schema
+        run: |
+          python - <<'PY'
+          import glob, yaml, jsonschema
+          from kas.configschema import CONFIGSCHEMA
+          for f in sorted(glob.glob("yocto/kas/*.yml")):
+              jsonschema.validate(yaml.safe_load(open(f)), CONFIGSCHEMA)
+              print("ok", f)
+          PY
+      - name: Shell scripts
+        run: shellcheck hil/rpi-flash/*.sh
+      - name: HIL tooling without hardware
+        run: |
+          python hil/flash/flash.py nucleo_f446re zephyr.elf --dry-run
+          pytest hil/tests -q          # skipped without --board, checks the imports

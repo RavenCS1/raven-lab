@@ -1,0 +1,89 @@
+name: hil
+
+# Runs on the Raspberry Pi 5 in the lab. Never on pull requests (self-hosted runner, see ADR 0005).
+on:
+  workflow_run:
+    workflows: [firmware]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      boards:
+        description: "Comma-separated board ids (empty = all)"
+        default: ""
+      firmware_run_id:
+        description: "firmware.yml run to test (empty = latest successful on main)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read          # download artifacts from the firmware run
+
+concurrency:
+  group: hil-rack
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.board }})
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, linux, arm64, hil]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        board: [nrf52840dk, nrf5340dk_nrf7002ek, f3discovery, nucleo_f446re]
+    env:
+      SELECTED: ${{ inputs.boards == '' || contains(format(',{0},', inputs.boards), format(',{0},', matrix.board)) }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SELECTED == 'true'
+
+      - name: Which firmware run
+        if: env.SELECTED == 'true'
+        id: fw
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_EVENT: ${{ github.event.workflow_run.id }}
+          FROM_INPUT: ${{ inputs.firmware_run_id }}
+        run: |
+          run_id="${FROM_EVENT:-$FROM_INPUT}"
+          if [ -z "$run_id" ]; then
+            run_id=$(gh run list -R "$GITHUB_REPOSITORY" -w firmware.yml -b main -s success -L 1 \
+                     --json databaseId -q '.[0].databaseId')
+          fi
+          echo "firmware run: $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        if: env.SELECTED == 'true'
+        with:
+          name: hil-smoke-${{ matrix.board }}
+          path: fw
+          run-id: ${{ steps.fw.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Python venv
+        if: env.SELECTED == 'true'
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r hil/requirements.txt
+
+      - name: Power cycle, flash, test
+        if: env.SELECTED == 'true'
+        run: |
+          mkdir -p hil/reports hil/logs
+          .venv/bin/pytest hil/tests -v \
+            --board "${{ matrix.board }}" --image fw/zephyr.elf \
+            --junitxml "hil/reports/${{ matrix.board }}.xml" 2>&1 | tee "hil/logs/${{ matrix.board }}.log"
+          exit "${PIPESTATUS[0]}"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && env.SELECTED == 'true'
+        with:
+          name: hil-${{ matrix.board }}
+          path: |
+            hil/reports/
+            hil/logs/
+          retention-days: 30

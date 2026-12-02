@@ -1,0 +1,50 @@
+name: yocto
+
+# Self-hosted build host only (label `yocto`); hours of CPU and ~100 GB of cache.
+on:
+  workflow_dispatch:
+    inputs:
+      kas_file:
+        description: "kas config to build"
+        default: yocto/kas/rpi5.yml
+  # schedule:
+  #   - cron: "17 2 * * *"      # nightly, enable once the build is stable
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yocto-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64, yocto]
+    timeout-minutes: 720
+    env:
+      KAS_FILE: ${{ inputs.kas_file || 'yocto/kas/rpi5.yml' }}
+      DL_DIR: /srv/yocto/downloads
+      SSTATE_DIR: /srv/yocto/sstate-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: kas
+        run: |
+          python3 -m venv .kas
+          .kas/bin/pip install -q "kas>=5"
+
+      - name: Build
+        run: .kas/bin/kas build "$KAS_FILE"
+
+      - name: Collect image
+        run: |
+          mkdir -p out
+          cp -L build/tmp/deploy/images/*/raven-image-*.rootfs.wic.bz2 \
+                build/tmp/deploy/images/*/raven-image-*.rootfs.wic.bmap out/
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raven-image
+          path: out/
+          retention-days: 7
