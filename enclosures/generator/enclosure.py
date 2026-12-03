@@ -531,10 +531,12 @@ def write_3mf(objects, path):
           '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
     rels = ('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    def entry(name):                     # fixed timestamp -> identical bytes for identical models (clean git diffs)
+        return zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml', ct)
-        z.writestr('_rels/.rels', rels)
-        z.writestr('3D/3dmodel.model', model)
+        z.writestr(entry('[Content_Types].xml'), ct, zipfile.ZIP_DEFLATED)
+        z.writestr(entry('_rels/.rels'), rels, zipfile.ZIP_DEFLATED)
+        z.writestr(entry('3D/3dmodel.model'), model, zipfile.ZIP_DEFLATED)
 
 
 def print_orient(man, flip=False):

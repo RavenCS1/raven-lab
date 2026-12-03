@@ -110,7 +110,8 @@ python build_all.py nucleo_f446re             # one board
 python plates.py                              # mixed plates -> ../plates
 python verify.py                              # collisions + watertight STL (used by CI)
 python check.py                               # collision report per part pair
-python emblem_variants.py                     # docs/img/emblem_variants.png (needs the render extras)
+python docs_images.py                         # docs/img/*.png from the current models (needs the render extras)
+python emblem_variants.py                     # docs/img/emblem_variants.png
 ```
 
 PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
