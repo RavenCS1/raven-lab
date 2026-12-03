@@ -106,4 +106,4 @@ Photos of the printed enclosures go in [`enclosures/photos/`](enclosures/photos/
 
 ---
 
-*Designed and printed at home on a Bambu Lab A1.*
+*Designed and printed at home on a Bambu Lab A1. MIT licensed, see [LICENSE](LICENSE).*

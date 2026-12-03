@@ -16,20 +16,21 @@ github-actions, ci-cd
 
 ## Create the repository
 
-From the unpacked folder (the repository already has its history):
-
-```bash
-gh repo create raven-lab --private --source . --remote origin --push \
-  --description "Embedded homelab: parametric 3D-printed raven enclosures for nRF52840, nRF5340 + nRF7002 and STM32 dev boards (Bambu Lab A1), hardware-in-the-loop testing and remote flashing on a Raspberry Pi 5, Yocto (kas) builds and CI pipelines."
-
-gh repo edit --add-topic "homelab,embedded,hardware-in-the-loop,hil,yocto,kas,raspberry-pi-5,zephyr,nrf52840,nrf5340,nrf7002,stm32,nucleo,probe-rs,3d-printing,bambu-lab,enclosure,parametric-design,github-actions,ci-cd"
-```
-
-Without `gh`: create an empty repo on github.com (no README, no .gitignore), then
+Create an **empty** repository on GitHub (no README, no .gitignore, no license: they're all in
+here already), then from the unpacked folder:
 
 ```bash
 git remote add origin https://github.com/RavenCS1/raven-lab.git
-git push -u origin main
+git push -u origin main --tags
+```
+
+Or create it from the command line in one go:
+
+```bash
+gh repo create raven-lab --public --source . --remote origin --push \
+  --description "Embedded homelab: parametric 3D-printed raven enclosures for nRF52840, nRF5340 + nRF7002 and STM32 dev boards (Bambu Lab A1), hardware-in-the-loop testing and remote flashing on a Raspberry Pi 5, Yocto (kas) builds and CI pipelines."
+
+gh repo edit --add-topic "homelab,embedded,hardware-in-the-loop,hil,yocto,kas,raspberry-pi-5,zephyr,nrf52840,nrf5340,nrf7002,stm32,nucleo,probe-rs,3d-printing,bambu-lab,enclosure,parametric-design,github-actions,ci-cd"
 ```
 
 ## Public or private?
@@ -62,5 +63,4 @@ run self-hosted jobs on `workflow_dispatch`, on a schedule, or after a run on `m
 
 ## License
 
-Not chosen yet. A common split for repos like this: MIT for the code and CERN-OHL-P-2.0 or
-CC-BY-4.0 for the enclosure models. Add `LICENSE` before making the repo public.
+MIT ([LICENSE](../LICENSE)), for the code and the enclosure models alike.
