@@ -27,6 +27,8 @@ jobs:
             board: stm32f3_disco@E
           - id: nucleo_f446re
             board: nucleo_f446re
+          - id: nrf52840dongle
+            board: nrf52840dongle/nrf52840/bare
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

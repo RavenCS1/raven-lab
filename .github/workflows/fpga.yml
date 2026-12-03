@@ -1,0 +1,41 @@
+name: fpga
+
+on:
+  push:
+    branches: [main]
+    paths: ["fpga/**", ".github/workflows/fpga.yml"]
+  pull_request:
+    paths: ["fpga/**", ".github/workflows/fpga.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tangnano20k:
+    name: hil-smoke (tangnano20k)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: fpga/hil-smoke
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools (YoWASP yosys + nextpnr, Apicula, Icarus Verilog)
+        run: |
+          pip install yowasp-yosys yowasp-nextpnr-himbaechel-gowin apycula
+          sudo apt-get install -y -q iverilog
+      - name: Simulate
+        run: make sim
+      - name: Bitstream
+        run: make YOSYS=yowasp-yosys NEXTPNR=yowasp-nextpnr-himbaechel-gowin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hil-smoke-tangnano20k
+          path: |
+            fpga/hil-smoke/build/hil-smoke.fs
+            fpga/hil-smoke/build/nextpnr.log
+          if-no-files-found: error
+          retention-days: 30

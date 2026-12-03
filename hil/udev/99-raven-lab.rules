@@ -16,5 +16,12 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_NUCLEO_F446RE", 
 # F3 Discovery: only if its ST-LINK has a VCP; otherwise match the USB-UART adapter instead
 #SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_F3DISCOVERY", SYMLINK+="raven/f3discovery-uart"
 
+# --- nRF52840 Dongle: Zephyr's USB CDC ACM console (VID 2fe3, PID 0004) ---
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0004", ATTRS{serial}=="TODO_NRF52840DONGLE", SYMLINK+="raven/nrf52840dongle-uart"
+
+# --- Tang Nano 20K: the BL616 looks like an FT2232; interface 00 = JTAG, 01 = UART ---
+# (JTAG access for openFPGALoader comes from its own 99-openfpgaloader.rules, installed by the playbook)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6010", ATTRS{serial}=="TODO_TANGNANO20K", ENV{ID_USB_INTERFACE_NUM}=="01", SYMLINK+="raven/tangnano20k-uart"
+
 # --- Yocto target console through a USB-UART adapter (FTDI / CP210x / CH340: adjust vendor) ---
 #SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{serial}=="TODO_RPI5_UART", SYMLINK+="raven/rpi5-uart"

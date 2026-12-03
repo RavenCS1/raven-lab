@@ -12,6 +12,11 @@ Use [probe-rs](https://probe.rs) for flashing and reset: one CLI for J-Link and 
 aarch64 Linux, selects the probe by `VID:PID:serial`. `hil/flash/flash.py` keeps a fallback per board
 (`nrfutil` / `openocd`) in `hil/inventory.yaml` for cases probe-rs can't handle.
 
+Nordic's `nrfutil` is not a usable fallback on the RPi 5: there is no Linux ARM64 build of the
+`nrf5sdk-tools` command (USB DFU for the nRF52840 Dongle bootloader), and `nrfutil device` on ARM64
+doesn't reliably program nRF52 parts. The nrfutil fallback in the inventory is for x86 hosts only;
+the dongle is flashed over SWD with probe-rs like the DKs.
+
 ## Consequences
 - One place (`inventory.yaml`) holds chip names and probe serials.
 - nRF5340: probe-rs flashes the application core; the network core image needs its own step.

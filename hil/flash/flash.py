@@ -5,6 +5,7 @@
     flash.py nucleo_f446re zephyr.hex --dry-run
     flash.py nrf5340dk_nrf7002ek zephyr.hex --fallback      # nrfutil / openocd instead of probe-rs
     flash.py nrf52840dk --recover                           # unlock (APPROTECT / RDP): erases everything
+    flash.py tangnano20k build/hil-smoke.fs                 # FPGA bitstream through openFPGALoader
 
 probe-rs picks the probe by VID:PID:SERIAL, so several boards of the same kind can stay plugged in.
 """
@@ -64,13 +65,27 @@ def openocd(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
     run(cmd, dry)
 
 
-TOOLS = {"probe-rs": probe_rs, "nrfutil": nrfutil, "openocd": openocd}
+def openfpgaloader(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
+    f = cfg["flash"]
+    if recover:
+        sys.exit("nothing to recover on an FPGA: load a new bitstream")
+    if image.suffix.lower() not in (".fs", ".bit", ".bin"):
+        sys.exit(f"{image}: expected a bitstream (.fs for Gowin, .bit for Xilinx)")
+    cmd = ["openFPGALoader", "-b", f["board"]]
+    if not is_todo(f.get("serial")):
+        cmd += ["--ftdi-serial", str(f["serial"])]
+    if f.get("persist"):
+        cmd += ["-f"]                                   # write the SPI flash instead of SRAM
+    run([*cmd, str(image)], dry)
+
+
+TOOLS = {"probe-rs": probe_rs, "nrfutil": nrfutil, "openocd": openocd, "openfpgaloader": openfpgaloader}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("board", help="board id from hil/inventory.yaml")
-    ap.add_argument("image", nargs="?", type=Path, help=".elf or .hex")
+    ap.add_argument("image", nargs="?", type=Path, help=".elf / .hex (MCU) or .fs / .bit (FPGA)")
     ap.add_argument("--fallback", action="store_true", help="use the fallback tool from the inventory")
     ap.add_argument("--recover", action="store_true", help="full chip erase / unlock instead of flashing")
     ap.add_argument("--dry-run", action="store_true", help="print the commands only")
@@ -82,6 +97,8 @@ def main() -> None:
             ap.error("image is required unless --recover")
         if not a.dry_run and not a.image.is_file():
             sys.exit(f"{a.image}: no such file")
+    if a.fallback and "fallback" not in cfg:
+        sys.exit(f"{a.board} has no fallback flashing tool in inventory.yaml")
     tool = cfg["fallback"]["tool"] if a.fallback else cfg["flash"]["tool"]
     TOOLS[tool](cfg, a.image, a.recover, a.dry_run)
 

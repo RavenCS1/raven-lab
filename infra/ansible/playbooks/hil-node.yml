@@ -46,6 +46,13 @@
         mode: "0644"
       notify: Reload udev
 
+    - name: openFPGALoader udev rules (FTDI / BL616 JTAG without root)
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/trabucayre/openFPGALoader/master/99-openfpgaloader.rules
+        dest: /etc/udev/rules.d/99-openfpgaloader.rules
+        mode: "0644"
+      notify: Reload udev
+
     - name: Clone / update raven-lab
       ansible.builtin.git:
         repo: "{{ raven_repo_url }}"

@@ -11,6 +11,8 @@ the human one. Keep both in sync.
 | `nrf5340dk_nrf7002ek` | nRF5340 DK + nRF7002 EK | PCA10095 | nRF5340 (app + net core) + nRF7002 | J-Link OB (SWD + VCOM) | J2, J3 | ✅ |
 | `f3discovery` | STM32F3DISCOVERY | MB1035 | STM32F303VCT6 | ST-LINK (SWD) | CN1 ST-LINK, CN2 USER | ✅ |
 | `nucleo_f446re` | NUCLEO-F446RE | MB1136 | STM32F446RET6 | ST-LINK/V2-1 (SWD + VCP) | CN1 | ✅ |
+| `nrf52840dongle` | nRF52840 Dongle | PCA10059 | nRF52840 | none: SWD pads on the underside + external probe | nRF USB (CDC ACM console) | – USB stick |
+| `tangnano20k` | Sipeed Tang Nano 20K | – | Gowin GW2AR-LV18QN88C8/I7 FPGA | BL616 (JTAG as FT2232 + UART) | USB-C | – on a breadboard |
 
 ## Lab hardware
 
@@ -23,6 +25,7 @@ the human one. Keep both in sync.
 | Yocto target board | ❓ | RPi 5 / CM5 first; maybe i.MX 8M / STM32MP1 later |
 | SD mux (usbsdmux or SDWire) | ❓ | only if the Yocto target boots from SD |
 | USB-UART adapters (3.3 V) | ❓ | for boards without a virtual COM port |
+| SWD probe that follows target voltage (e.g. J-Link EDU Mini) | ❓ | for the nRF52840 Dongle; the nRF52840 DK's Debug out header works meanwhile |
 | Nordic PPK2 | ❓ | current measurements (phase 4) |
 
 ## Consumables

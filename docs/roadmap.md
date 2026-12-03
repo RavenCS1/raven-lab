@@ -9,6 +9,13 @@
 - [ ] Final prints in PETG, ravens glued
 - [ ] Photos in `enclosures/photos/`
 
+## Phase 0.5: more boards ✅ (files) / 🟡 (rig)
+
+- [x] nRF52840 Dongle: inventory, Zephyr `hil-smoke` (bare, USB CDC ACM console), flashing over SWD
+- [x] Tang Nano 20K: `fpga/hil-smoke` (simulated, builds), openFPGALoader flashing, `fpga.yml`
+- [ ] SWD wires on the dongle's pads + a probe that follows target voltage
+- [ ] Reprint the PETG parts in PLA, same colour as the rest
+
 ## Phase 1: HIL controller
 
 - [ ] Raspberry Pi 5 8 GB: Raspberry Pi OS Lite 64-bit, SSH key, hostname `raven-hil-01`

@@ -14,7 +14,7 @@ GitHub-hosted runners do the cheap jobs: enclosure generator checks and Zephyr b
 flowchart TB
     subgraph cloud[GitHub]
         repo[(raven-lab)]
-        hosted[hosted runners<br/>enclosures, firmware]
+        hosted[hosted runners<br/>enclosures, firmware, FPGA]
     end
     subgraph lab[Homelab LAN]
         build[Build host<br/>runner: yocto]
@@ -26,16 +26,18 @@ flowchart TB
             n53[nRF5340 DK + nRF7002 EK]
             f3[F3 Discovery]
             nu[Nucleo-F446RE]
+            dg[nRF52840 Dongle]
+            tn[Tang Nano 20K]
             sbc[Yocto target]
         end
     end
     repo --> hosted
     repo --> build
     repo --> rpi
-    hosted -- firmware artifacts --> rpi
+    hosted -- firmware + bitstreams --> rpi
     build -- wic.bz2 + bmap --> rpi
     rpi --- hub
-    hub --- n52 & n53 & f3 & nu
+    hub --- n52 & n53 & f3 & nu & dg & tn
     rpi -- usbsdmux / sd-mux-ctrl --> mux --- sbc
     rpi -- UART --> sbc
 ```
@@ -53,6 +55,12 @@ flowchart TB
 Every board is described once in [`hil/inventory.yaml`](../hil/inventory.yaml): Zephyr target,
 probe-rs chip, probe serial, UART device and hub port. The scripts and tests read it from there.
 
+### FPGA (HIL)
+
+Same pattern: `fpga.yml` simulates and builds the bitstream on a hosted runner (open-source Gowin
+flow), `hil.yml` loads it on the Tang Nano 20K through openFPGALoader and runs the same
+`test_smoke.py` against the UART banner. The RPi 5 never synthesizes.
+
 ### Yocto target
 
 1. `yocto.yml` (manual, or nightly once stable) runs `kas build yocto/kas/rpi5.yml` on the build
@@ -69,7 +77,7 @@ wear. It needs a TFTP/HTTP server on the lab network; see [`hil/rpi-flash/README
 
 - Hosts: `raven-build`, `raven-hil-01`.
 - Board IDs (inventory, workflows, logs): `nrf52840dk`, `nrf5340dk_nrf7002ek`, `f3discovery`,
-  `nucleo_f446re`, the same keys the enclosure generator uses.
+  `nucleo_f446re` (the same keys the enclosure generator uses), `nrf52840dongle`, `tangnano20k`.
 - udev symlinks: `/dev/raven/<board>-uart`.
 
 ## Network (planned)

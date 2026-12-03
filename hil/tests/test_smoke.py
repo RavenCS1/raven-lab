@@ -1,4 +1,5 @@
-"""Smoke test for firmware/hil-smoke: the board boots and prints its banner every second."""
+"""Smoke test for firmware/hil-smoke (Zephyr) and fpga/hil-smoke (Tang Nano 20K): the board boots
+and prints the same banner every second."""
 from __future__ import annotations
 
 import re
@@ -23,7 +24,7 @@ def test_banner_names_the_right_board(uart, board):
     banners = read_banners(uart, timeout=10.0, count=1)
     assert banners, "no hil-smoke banner on the UART within 10 s"
     # CONFIG_BOARD_TARGET is fully qualified (e.g. stm32f3_disco/stm32f303xc), the inventory may be shorter
-    got, want = banners[0]["board"], board["zephyr_board"]
+    got, want = banners[0]["board"], board.get("banner_board") or board["zephyr_board"]
     assert got == want or got.startswith(want + "/"), f"banner says {got!r}, inventory expects {want!r}"
 
 

@@ -12,5 +12,6 @@ raven_apt_packages:
   - bmap-tools
   - picocom
   - openocd
+  - openfpgaloader         # Tang Nano 20K needs >= 0.10; check `openFPGALoader --list-boards | grep tangnano20k`
   - curl
   - gh

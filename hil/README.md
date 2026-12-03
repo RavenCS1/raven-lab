@@ -7,7 +7,7 @@ board, and runs the tests as a GitHub self-hosted runner (label `hil`).
 hil/
 ├── inventory.yaml     every board: Zephyr target, probe-rs chip, probe serial, UART, hub port
 ├── lab.py             shared helpers (inventory loading, command runner)
-├── flash/flash.py     flash / recover a board (probe-rs, fallback nrfutil / OpenOCD)
+├── flash/flash.py     flash / recover a board (probe-rs, openFPGALoader; fallback nrfutil / OpenOCD)
 ├── power/power.py     USB port power through uhubctl
 ├── tests/             pytest: conftest (fixtures) + test_smoke (hil-smoke banner)
 ├── udev/              stable /dev/raven/<board>-uart names
@@ -43,6 +43,20 @@ hil/
 - **STM32F3DISCOVERY:** ST-LINK, no mounting holes; check whether its ST-LINK revision has a
   virtual COM port. If not, use a USB-UART on the Zephyr console pins.
 - **NUCLEO-F446RE:** ST-LINK/V2-1 with a virtual COM port (USART2 → `/dev/raven/nucleo_f446re-uart`).
+
+- **nRF52840 Dongle:** no debugger on board, and its factory USB bootloader needs `nrfutil
+  nrf5sdk-tools`, which has no Linux ARM64 build, so the RPi 5 can't use it. HIL flashes the dongle
+  over **SWD** instead: solder wires (or use a pogo adapter) to the SWD pads on the underside
+  (SWDIO, SWDCLK, VDD, GND) and connect a probe that follows the target voltage (e.g. a J-Link,
+  which senses it on VTref); the nRF52840 DK's *Debug out* header (P20) can also program external
+  nRF boards. From then on it's a probe-rs board like the DKs and can't
+  be bricked remotely. Flashing over SWD erases the Nordic USB bootloader; the firmware is built for
+  `nrf52840dongle/nrf52840/bare` (starts at 0x0) and prints over the dongle's own USB (CDC ACM).
+  A factory dongle runs at 1.8 V; Zephyr switches it to 3.0 V on the first boot from USB.
+- **Tang Nano 20K:** the on-board BL616 is both the JTAG programmer (openFPGALoader sees an FT2232)
+  and a USB-UART. `flash.py tangnano20k build/hil-smoke.fs` loads the bitstream into SRAM: quick,
+  nothing wears out, gone after a power cycle. Set `persist: true` to write the SPI flash instead.
+  The bitstream is built with the open-source flow in [`fpga/`](../fpga/).
 
 ## Power
 

@@ -21,7 +21,7 @@ boards:
       chip: nRF52840_xxAA
       probe: "1366:TODO:TODO"   # SEGGER J-Link OB
     fallback:
-      tool: nrfutil
+      tool: nrfutil             # x86 hosts only: nrfutil has no working Linux ARM64 build for nRF52
       serial_number: "TODO"     # J-Link serial printed on the debugger sticker
     uart: /dev/raven/nrf52840dk-uart
     baud: 115200
@@ -71,6 +71,29 @@ boards:
     uart: /dev/raven/nucleo_f446re-uart
     baud: 115200
     hub_port: 4
+
+  nrf52840dongle:
+    name: nRF52840 Dongle (PCA10059)
+    zephyr_board: nrf52840dongle/nrf52840/bare   # no Nordic USB bootloader: flashed over SWD
+    flash:
+      tool: probe-rs
+      chip: nRF52840_xxAA
+      probe: "TODO"             # external SWD probe on the dongle's bottom pads (see hil/README.md)
+    uart: /dev/raven/nrf52840dongle-uart   # the dongle's own USB CDC ACM (Zephyr console)
+    baud: 115200
+    hub_port: 5
+
+  tangnano20k:
+    name: Sipeed Tang Nano 20K (GW2AR-LV18QN88C8/I7)
+    kind: fpga
+    banner_board: tangnano20k   # fpga/hil-smoke prints this instead of a Zephyr target
+    flash:
+      tool: openfpgaloader
+      board: tangnano20k        # openFPGALoader -b; the on-board BL616 acts as an FT2232 JTAG
+      persist: false            # SRAM load: fast, nothing wears out, gone after power-off
+    uart: /dev/raven/tangnano20k-uart      # second interface of the BL616 bridge
+    baud: 115200
+    hub_port: 6
 
 # Linux targets (Yocto). Flashed through hil/rpi-flash/flash-sd.sh.
 linux_targets:

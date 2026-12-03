@@ -56,6 +56,12 @@ def uart(flashed):
     dev = flashed.get("uart")
     if is_todo(dev):
         pytest.skip("no UART configured for this board in inventory.yaml")
+    # USB CDC ports (dongle, re-enumerating debuggers) need a moment after a reset or power cycle
+    deadline = time.monotonic() + 15.0
+    while not Path(dev).exists() and time.monotonic() < deadline:
+        time.sleep(0.25)
+    if not Path(dev).exists():
+        pytest.fail(f"{dev} did not appear within 15 s")
     with serial.Serial(dev, flashed.get("baud", 115200), timeout=0.2) as port:
         port.reset_input_buffer()
         yield port

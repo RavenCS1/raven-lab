@@ -3,7 +3,7 @@ name: hil
 # Runs on the Raspberry Pi 5 in the lab. Never on pull requests (self-hosted runner, see ADR 0005).
 on:
   workflow_run:
-    workflows: [firmware]
+    workflows: [firmware, fpga]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -11,8 +11,8 @@ on:
       boards:
         description: "Comma-separated board ids (empty = all)"
         default: ""
-      firmware_run_id:
-        description: "firmware.yml run to test (empty = latest successful on main)"
+      run_id:
+        description: "firmware.yml / fpga.yml run to test (empty = latest successful on main)"
         default: ""
 
 permissions:
@@ -33,27 +33,39 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        board: [nrf52840dk, nrf5340dk_nrf7002ek, f3discovery, nucleo_f446re]
+        include:          # board ids from hil/inventory.yaml, workflow that builds the image
+          - {board: nrf52840dk, workflow: firmware.yml, image: zephyr.elf}
+          - {board: nrf5340dk_nrf7002ek, workflow: firmware.yml, image: zephyr.elf}
+          - {board: f3discovery, workflow: firmware.yml, image: zephyr.elf}
+          - {board: nucleo_f446re, workflow: firmware.yml, image: zephyr.elf}
+          - {board: nrf52840dongle, workflow: firmware.yml, image: zephyr.elf}
+          - {board: tangnano20k, workflow: fpga.yml, image: hil-smoke.fs}
     env:
       SELECTED: ${{ inputs.boards == '' || contains(format(',{0},', inputs.boards), format(',{0},', matrix.board)) }}
     steps:
       - uses: actions/checkout@v4
         if: env.SELECTED == 'true'
 
-      - name: Which firmware run
+      - name: Which build run
         if: env.SELECTED == 'true'
         id: fw
         env:
           GH_TOKEN: ${{ github.token }}
-          FROM_EVENT: ${{ github.event.workflow_run.id }}
-          FROM_INPUT: ${{ inputs.firmware_run_id }}
+          WORKFLOW: ${{ matrix.workflow }}
+          EVENT_RUN: ${{ github.event.workflow_run.id }}
+          EVENT_PATH: ${{ github.event.workflow_run.path }}
+          INPUT_RUN: ${{ inputs.run_id }}
         run: |
-          run_id="${FROM_EVENT:-$FROM_INPUT}"
-          if [ -z "$run_id" ]; then
-            run_id=$(gh run list -R "$GITHUB_REPOSITORY" -w firmware.yml -b main -s success -L 1 \
+          # the triggering run if it built this board's image, else the latest good one on main
+          if [ -n "$EVENT_RUN" ] && [[ "$EVENT_PATH" == *"/$WORKFLOW" ]]; then
+            run_id="$EVENT_RUN"
+          elif [ -n "$INPUT_RUN" ]; then
+            run_id="$INPUT_RUN"
+          else
+            run_id=$(gh run list -R "$GITHUB_REPOSITORY" -w "$WORKFLOW" -b main -s success -L 1 \
                      --json databaseId -q '.[0].databaseId')
           fi
-          echo "firmware run: $run_id"
+          echo "$WORKFLOW run: $run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v4
@@ -75,7 +87,7 @@ jobs:
         run: |
           mkdir -p hil/reports hil/logs
           .venv/bin/pytest hil/tests -v \
-            --board "${{ matrix.board }}" --image fw/zephyr.elf \
+            --board "${{ matrix.board }}" --image "fw/${{ matrix.image }}" \
             --junitxml "hil/reports/${{ matrix.board }}.xml" 2>&1 | tee "hil/logs/${{ matrix.board }}.log"
           exit "${PIPESTATUS[0]}"
 
