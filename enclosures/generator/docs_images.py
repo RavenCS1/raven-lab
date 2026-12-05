@@ -16,7 +16,7 @@ IMG = os.path.normpath(os.path.join(HERE, '..', '..', 'docs', 'img'))
 BG = (0.91, 0.90, 0.87)
 SHELL, PANEL, PCB, GOLD, LIGHT = (0.17, 0.17, 0.18), (0.25, 0.25, 0.26), (0.16, 0.42, 0.62), (0.70, 0.55, 0.25), (0.62, 0.62, 0.64)
 LABEL = {'nrf5340dk_nrf7002ek': 'nRF5340 DK + nRF7002 EK', 'nrf52840dk': 'nRF52840 DK', 'nrf54l15dk': 'nRF54L15 DK',
-         'nucleo_f446re': 'NUCLEO-F446RE', 'f3discovery': 'STM32F3DISCOVERY'}
+         'nucleo_f446re': 'NUCLEO-F446RE', 'f3discovery': 'STM32F3DISCOVERY', 'ppk2': 'Power Profiler Kit II'}
 
 
 def _font(size):
@@ -42,7 +42,7 @@ def _autocrop(im, pad=36):
 
 
 def overview():
-    order = ['nrf5340dk_nrf7002ek', 'nrf52840dk', 'nrf54l15dk', 'nucleo_f446re', 'f3discovery']
+    order = ['nrf5340dk_nrf7002ek', 'nrf52840dk', 'nrf54l15dk', 'nucleo_f446re', 'f3discovery', 'ppk2']
     tiles = []
     for k in order:
         _, items = _assembled(k)

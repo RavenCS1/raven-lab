@@ -109,6 +109,14 @@ boards:
     baud: 115200
     hub_port: 6
 
+# Measurement instruments on the rack (not flashed; used by tests as fixtures later)
+instruments:
+  ppk2:
+    name: Nordic Power Profiler Kit II (PCA63100)
+    serial: /dev/raven/ppk2     # USB CDC; driven from Python (e.g. the open-source ppk2-api package)
+    hub_port: 8
+    wired_to: TODO              # DUT and header, e.g. nrf54l15dk P4 (VDD:nRF) in ampere-meter mode
+
 # Linux targets (Yocto). Flashed through hil/rpi-flash/flash-sd.sh.
 linux_targets:
   rpi5:

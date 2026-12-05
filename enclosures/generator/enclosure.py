@@ -178,13 +178,19 @@ class Box:
         for (x0, y0, x1, y1, d) in b.get('floor_pockets', []):
             gx0, gy0 = self.g(x0, y0); gx1, gy1 = self.g(x1, y1)
             cuts.append(prism(rect(gx0, gy0, gx1, gy1), p['floor'] - d, p['floor'] + 1))
+        # ventilation slots through the floor (board coords); air comes in here and leaves through
+        # the vent slots in the panel
+        for (x0, y0, x1, y1) in b.get('floor_vents', []):
+            gx0, gy0 = self.g(x0, y0); gx1, gy1 = self.g(x1, y1)
+            cuts.append(prism(oct_rect(gx0, gy0, gx1, gy1, 1.2), -1, p['floor'] + 1))
         # rubber feet recesses
         fi = 9.0
         for fx, fy in [(fi, fi), (self.Lo - fi, fi), (fi, self.Wo - fi), (self.Lo - fi, self.Wo - fi)]:
             cuts.append(prism(CrossSection.circle(p['foot_d'] / 2, 6).translate([fx, fy]), -1, p['foot_depth']))
         # engraved label under the floor (readable when flipped)
         if b.get('label'):
-            t = text_cs(b['label'], 5.0, self.Lo / 2, self.Wo / 2, 'center').mirror([1, 0])
+            lx, ly = self.g(*b['label_at']) if b.get('label_at') else (self.Lo / 2, self.Wo / 2)
+            t = text_cs(b['label'], 5.0, self.Lo - lx, ly, 'center').mirror([1, 0])
             t = t.translate([self.Lo, 0])
             cuts.append(prism(t, -1, 0.5))
         # detent bumps on the tongue, all four walls (clear of ports and the pry notch)

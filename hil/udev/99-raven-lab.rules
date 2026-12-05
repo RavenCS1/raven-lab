@@ -25,5 +25,8 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0004", ATTRS{seria
 # (JTAG access for openFPGALoader comes from its own 99-openfpgaloader.rules, installed by the playbook)
 SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6010", ATTRS{serial}=="TODO_TANGNANO20K", ENV{ID_USB_INTERFACE_NUM}=="01", SYMLINK+="raven/tangnano20k-uart"
 
+# --- Power Profiler Kit II (Nordic VID 1915; check the PID with lsusb) ---
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1915", ATTRS{serial}=="TODO_PPK2", SYMLINK+="raven/ppk2"
+
 # --- Yocto target console through a USB-UART adapter (FTDI / CP210x / CH340: adjust vendor) ---
 #SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{serial}=="TODO_RPI5_UART", SYMLINK+="raven/rpi5-uart"

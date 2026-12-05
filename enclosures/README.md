@@ -23,7 +23,7 @@ Mixed plates in [`plates/`](plates/):
 
 | Plate | Contents |
 |---|---|
-| `ravens_A1.3mf` | all five ravens, each named after the enclosure it fits |
+| `ravens_A1.3mf` | all six ravens, each named after the enclosure it fits |
 | `nrf5340_caps_A1.3mf` | the four long snap caps for the nRF5340 gateway |
 | `stm_petg_reprint_A1.3mf` | NUCLEO base + frame + panel, F3 panel, gateway caps (one PETG night) |
 
@@ -34,7 +34,7 @@ Mixed plates in [`plates/`](plates/):
 | nRF52840 DK, nRF5340 DK gateway | 28 mm (same file fits both) |
 | nRF54L15 DK | 25 mm |
 | STM32F3DISCOVERY | 32 mm |
-| NUCLEO-F446RE | 26 mm |
+| NUCLEO-F446RE, Power Profiler Kit II | 26 mm (same size, separate files) |
 
 An empty pocket also looks good: it leaves an embossed raven silhouette, so the inlay is optional.
 
@@ -65,7 +65,8 @@ glass-filled filaments with it, because it wears out quickly.
 ## Assembly
 
 1. **Board → base.** Lay the PCB on the posts; Nordic and Nucleo boards get screws in the mounting
-   holes (six on the nRF54L15 DK; 2.5 mm pilot holes for M3 self-tapping or M2.5 screws). The F3 Discovery has no
+   holes (six on the nRF54L15 DK; 2.5 mm pilot holes for M3 self-tapping or M2.5 screws). The PPK II
+   takes four M2.5 self-tapping screws (2.1 mm pilot holes). The F3 Discovery has no
    mounting holes and simply rests on support posts.
 2. **Panel → frame.** Push the panel into the frame **from below** until the wedges click on all
    sides.
@@ -129,6 +130,8 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
    windows, ports and tabs land where they should.
 4. `python build_all.py <board> && python verify.py`, then print the panel first: it's the fastest
    part to check fit.
+   `verify.py` also catches a lid that's too low: the panel wedges need `above` ≥ ~8.5 mm, or they
+   reach into the base.
 
 ## Revision notes
 
@@ -142,5 +145,6 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 | v9 | gateway caps: split only in a short window under the head, solid long shaft |
 | v10 | F3 / Nucleo panels: window raised between the headers, smaller window chamfer, 2 mm ribs under narrow strips (they used to fall apart on the bed). Fit the v9 frames and bases. |
 | v11 | nRF54L15 DK (PCA10156): six M3 screws, tabs only beside solid panel areas, windows for the port headers, power slider, LED0-3 and the P4 current-measurement header (PPK), caps for BUTTON 0-3 and RESET |
+| v12 | Power Profiler Kit II (PCA63100): every connector through the walls (2× micro USB, power slider, logic port P2, DUT P1, P3), LED windows, a vent grille over the 1 A LDO / buck-boost / MOSFETs and over the PCB cut-out, floor slots under it (chimney). Generator: `floor_vents`, `label_at`, `pilot_d` |
 
 ![STM panels with ribs](../docs/img/stm_panels_ribs.png)

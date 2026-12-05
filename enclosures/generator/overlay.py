@@ -19,6 +19,7 @@ SRC = {
     'nrf5340dk_nrf7002ek': ([f'{HW}/nrf5340-development/**/PCA10095*/Production files/GERBER/400432.{e}' for e in ('GM1', 'GTP', 'GTO')], (0, 0)),
     'f3discovery': ([f'{HW}/st/mb1035_manufacturing/MB1035E/Gerber/MB1035E.{e}' for e in ('GG1', 'GTL', 'GTO')], (0, 0)),
     'nrf54l15dk': ([f'{HW}/nrf54l15-dk/**/Production files/GERBER/400708.{e}' for e in ('GM1', 'GTP', 'GTO')], (0, 0)),
+    'ppk2': ([f'{HW}/ppk2/**/Production files/GERBER/400491.{e}' for e in ('GM1', 'GTP', 'GTO')], (0, 0)),
     'nucleo_f446re': ([f'{HW}/st/mb1136_manufacturing/MB1136C/Gerber/{e}.gbr' for e in ('top_layer', 'top_paste_mask', 'top_silkscreen')], (10.85, 5.03)),
 }
 COLS = ['#222222', '#c89a3a', '#2a64b8']

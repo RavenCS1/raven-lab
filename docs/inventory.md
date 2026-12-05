@@ -27,7 +27,7 @@ the human one. Keep both in sync.
 | SD mux (usbsdmux or SDWire) | ❓ | only if the Yocto target boots from SD |
 | USB-UART adapters (3.3 V) | ❓ | for boards without a virtual COM port |
 | SWD probe that follows target voltage (e.g. J-Link EDU Mini) | ❓ | for the nRF52840 Dongle; the nRF52840 DK's Debug out header works meanwhile |
-| Nordic PPK2 | ✅ | current measurements; DK headers: P6 VDD (nRF54L15 DK), P4 VDD:nRF |
+| Nordic PPK2 (PCA63100) | ✅ | current measurements, vented enclosure; DK headers: P6 VDD (nRF54L15 DK), P4 VDD:nRF |
 
 ## Consumables
 
@@ -36,4 +36,5 @@ the human one. Keep both in sync.
 | PLA, PETG, PETG-CF | PETG-CF only with a hardened nozzle; button caps never in CF |
 | Cyanoacrylate gel | ravens; small dots, not a bead (see enclosures/README.md) |
 | M3 self-tapping or M2.5 screws, ~6 mm | PCB to base posts (2.5 mm pilot holes) |
+| M2.5 self-tapping screws, ~6 mm, ×4 | PPK II to its base (2.1 mm pilot holes) |
 | Rubber feet Ø10 mm | recesses in the base |

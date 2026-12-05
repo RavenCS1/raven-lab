@@ -8,6 +8,8 @@
 - [x] v10 STM panels (ribs, continuous bottom strip)
 - [x] v11: nRF54L15 DK enclosure (from the PCA10156 production files)
 - [ ] Print the nRF54L15 DK enclosure
+- [x] v12: Power Profiler Kit II enclosure (vented)
+- [ ] Print the PPK II enclosure
 - [ ] Final prints in PETG, ravens glued
 - [ ] Photos in `enclosures/photos/`
 

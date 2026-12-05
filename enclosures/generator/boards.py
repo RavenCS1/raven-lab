@@ -11,6 +11,10 @@ Board definitions. Dimensions in mm, PCB seen from the top:
   windows   – okna w panelu (x0, y0, x1, y1)
   buttons   – (x, y, dx, dy[, switch height]) button caps; dx/dy offsets the shaft
   emblem    – (x, y, width) of the raven; ring – 'hex' frame or None; logo – raven variant
+  win_ch    – chamfer of the window edges on the panel face (default 0.8)
+  ribs      – (x0, y0, x1, y1, depth) stiffening ribs under narrow panel strips
+  floor_vents – (x0, y0, x1, y1) slots through the base floor; panel vents are just narrow windows
+  label / label_at – text engraved under the floor, and where (board coords, default centre)
 
 Sources: the manufacturers' production files (Gerber, drill, pick-and-place):
   nRF52840 DK PCA10056 3.0.3, nRF5340 DK PCA10095 2.0.0, nRF7002 EK PCA63556 1.0.0,
@@ -83,6 +87,32 @@ BOARDS = {
                  (87.92, 4.56, 0, 0.7), (98.18, 4.56, 0, 0.7),              # BUTTON 2, 3
                  (5.34, 14.10, 0.6, 0)],                                    # RESET
         emblem=(101.0, 31.5, 25.0), ring=None,
+    ),
+    # ------------------------------------------------------------ Power Profiler Kit II (PCA63100 v1.0.1, 400491)
+    # 85.6 x 54.0 mm, four 3.0 mm plated holes (M2.5), nothing on the bottom. Every connector is on an
+    # edge: J2 USB DATA/POWER, SW1 power slide, J1 USB POWER ONLY (N edge); P2 logic port 1x10 and P1 DUT
+    # 1x4 right-angle headers (S edge, pins end at the board edge, the Dupont housings go through the
+    # wall); P3 2x5 1.27 mm right-angle (W edge). Heat: U9 1 A LDO + U8 buck-boost + L3 (bottom right),
+    # the measurement MOSFET bank around x 65. The PCB has a 19 x 18 mm cut-out in the middle: floor
+    # slots below it and panel slots above it make a chimney.
+    'ppk2': dict(
+        file='PPK2', label='PPK II', label_at=(42.8, 9.5),
+        pcb=(85.6, 53.98), below=3.0, above=8.5,         # >= 8.5: panel wedges must stay above the split
+        screws=[(5.601, 5.601), (5.601, 48.379), (80.0, 5.601), (80.0, 48.379)], pilot_d=2.1,
+        tabs=[('W', 15.0, 8), ('E', 33.0, 8), ('S', 50.0, 8), ('N', 75.0, 6)],
+        ports=[dict(side='N', pos=22.80, w=12, z0=-2.5, z1=6.0),            # J2 micro USB (data + power)
+               dict(side='N', pos=42.80, w=10, z0=-0.5, z1=4.5),            # SW1 power slider
+               dict(side='N', pos=62.80, w=12, z0=-2.5, z1=6.0),            # J1 micro USB (power only)
+               dict(side='S', pos=27.60, w=28, z0=-1.5, z1=5.0),            # P2 logic port D0-D7 GND VCC
+               dict(side='S', pos=65.00, w=13, z0=-1.5, z1=5.0),            # P1 DUT: GND OUT IN GND
+               dict(side='W', pos=33.99, w=15, z0=-1.0, z1=5.5)],           # P3 2x5 1.27 mm
+        windows=[(39.5, 40.5, 46.0, 44.0),         # LD3 status LED (side-view RGB)
+                 (40.5, 9.8, 47.0, 13.3)]          # LD4 LED
+                + [(x, 16.0, x + 2.2, 37.0) for x in (36.5, 40.8, 45.1, 49.4)]          # over the PCB cut-out
+                + [(x, 9.0, x + 2.2, 37.0) for x in (55.0, 59.3, 63.6, 67.9, 72.2, 76.5, 80.8)],  # MOSFETs, LDO, buck
+        win_ch=0.3,
+        floor_vents=[(x, 19.5, x + 2.2, 34.5) for x in (35.5, 39.8, 44.1, 48.4)],
+        emblem=(19.0, 27.0, 26.0), ring=None,
     ),
     # ------------------------------------------------------------ STM32F3DISCOVERY (MB1035E)
     # 66 x 97 mm, no mounting holes. P1/P2 2x25 (x 5.1-10.1 and 55.9-60.9; y 1-64.5), pins down.
