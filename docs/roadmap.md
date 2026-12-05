@@ -20,7 +20,8 @@
 - [x] nRF52840 Dongle: inventory, Zephyr `hil-smoke` (bare, USB CDC ACM console), flashing over SWD
 - [x] Tang Nano 20K: `fpga/hil-smoke` (simulated, builds), openFPGALoader flashing, `fpga.yml`
 - [ ] SWD wires on the dongle's pads + a probe that follows target voltage
-- [ ] Reprint the PETG parts in PLA, same colour as the rest
+- [ ] Reprint `stm_petg_reprint_A1.3mf` in PLA, same colour as the rest
+- [ ] Print `nrf54_ppk2_A1.3mf` (PLA) + `ravens_nrf54_ppk2_A1.3mf` (silver), Ø8 mm feet
 
 ## Phase 1: HIL controller
 

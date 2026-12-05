@@ -4,10 +4,12 @@
 
 ravens_A1.3mf               all raven inlays, labelled with the enclosure they fit
 nrf5340_caps_A1.3mf         the four long snap caps for the nRF5340 DK gateway
-stm_petg_reprint_A1.3mf     NUCLEO base + frame + panel, F3 panel, gateway caps (one-night PETG plate)
+stm_petg_reprint_A1.3mf     NUCLEO base + frame + panel, F3 panel, gateway caps (one night; any material)
 lids_A1.3mf                 transport lids: nRF52840 DK, nRF5340 DK gateway, F3 Discovery, Nucleo
 lids_nrf54_ppk2_A1.3mf      transport lids: nRF54L15 DK, PPK II
 lid_fit_test_A1.3mf         nRF52840 DK lid rim without the top: print first to check the grip
+nrf54_ppk2_A1.3mf           nRF54L15 DK + PPK II enclosures complete (base, frame, panel, caps)
+ravens_nrf54_ppk2_A1.3mf    the nRF54L15 and PPK II ravens
 """
 import os, argparse
 import enclosure as E
@@ -82,16 +84,18 @@ def _lid(key, fit_ring=False):
 
 
 def _columns(out, name, cols, G=8.0):
-    """cols: list of columns, each a list of (object name, Manifold); centred on the bed."""
-    widths = [max(_wh(m)[0] for _, m in c) for c in cols]
-    heights = [sum(_wh(m)[1] for _, m in c) + G * (len(c) - 1) for c in cols]
+    """cols: list of columns, each a list of (object name, Manifold) or (object name, part name, Manifold),
+    parts at the origin; columns side by side, the whole layout centred on the bed."""
+    cols = [[it if len(it) == 3 else (it[0], 'lid', it[1]) for it in c] for c in cols]
+    widths = [max(_wh(m)[0] for _, _, m in c) for c in cols]
+    heights = [sum(_wh(m)[1] for _, _, m in c) + G * (len(c) - 1) for c in cols]
     W = sum(widths) + G * (len(cols) - 1)
     assert W <= BED - 6 and max(heights) <= BED - 6, (name, W, heights)
     objs, x = [], (BED - W) / 2
     for c, w, h in zip(cols, widths, heights):
         y = (BED - h) / 2
-        for n, m in c:
-            objs.append((n, [('lid', m)], (x, y)))
+        for n, pn, m in c:
+            objs.append((n, [(pn, m)], (x, y)))
             y += _wh(m)[1] + G
         x += w + G
     E.write_3mf(objs, os.path.join(out, name))
@@ -107,11 +111,44 @@ def lid_fit_test(out):
     _columns(out, 'lid_fit_test_A1.3mf', [[('lid fit test nRF52840 DK', _lid('nrf52840dk', fit_ring=True))]])
 
 
+def _rot90(m):
+    m = m.rotate([0, 0, 90])
+    x0, y0, z0 = m.bounding_box()[:3]
+    return m.translate([-x0, -y0, -z0])
+
+
+def _enclosure_column(key, rotate=False):
+    """One complete enclosure as a column: caps (if any), panel, frame, base - same orientations as build_all."""
+    bx = E.Box(BOARDS[key])
+    stem = BOARDS[key]['file']
+    fr, sn = bx.frame()
+    parts = [('base', E.print_orient(bx.base())), ('frame', E.print_orient(fr + sn, flip=True)),
+             ('panel', E.print_orient(bx.panel(), flip=True))]
+    if rotate:
+        parts = [(n, _rot90(m)) for n, m in parts]
+    col = [(f'{stem} {n}', n, m) for n, m in parts]
+    caps = bx.plungers()
+    if caps:
+        laid = [E.print_orient(c, flip=True).translate([i * 12.0, 0, 0]) for i, c in enumerate(caps)]
+        col.append((f'{stem} caps', 'caps', E.Manifold.batch_boolean(laid, E.m3.OpType.Add)))
+    return col
+
+
+def nrf54_ppk2(out):
+    """The two newer enclosures complete (base, frame, panel, caps) on one plate; ravens on their own plate."""
+    _columns(out, 'nrf54_ppk2_A1.3mf', [_enclosure_column('nrf54l15dk'), _enclosure_column('ppk2')], G=5.0)
+
+
+def ravens_nrf54_ppk2(out):
+    _columns(out, 'ravens_nrf54_ppk2_A1.3mf', [[('raven nRF54L15 DK (25 mm)', 'raven', E.print_orient(E.Box(BOARDS['nrf54l15dk']).raven()))],
+                                               [('raven PPK II (26 mm)', 'raven', E.print_orient(E.Box(BOARDS['ppk2']).raven()))]])
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='Build the mixed print plates.')
     ap.add_argument('--out', default=DEFAULT_OUT)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lid_fit_test):
+    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lid_fit_test, nrf54_ppk2, ravens_nrf54_ppk2):
         fn(a.out)
         print('ok', fn.__name__)

@@ -37,4 +37,4 @@ the human one. Keep both in sync.
 | Cyanoacrylate gel | ravens; small dots, not a bead (see enclosures/README.md) |
 | M3 self-tapping or M2.5 screws, ~6 mm | PCB to base posts (2.5 mm pilot holes) |
 | M2.5 self-tapping screws, ~6 mm, ×4 | PPK II to its base (2.1 mm pilot holes) |
-| Rubber feet Ø10 mm | recesses in the base |
+| Feet Ø8 mm, 2–3 mm thick (felt or rubber, stick-on) | 4 per enclosure, recesses in the base |

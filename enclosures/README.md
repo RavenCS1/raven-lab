@@ -30,6 +30,8 @@ Mixed plates in [`plates/`](plates/):
 | `lids_A1.3mf` | transport lids: nRF52840 DK, nRF5340 gateway, F3 Discovery, Nucleo |
 | `lids_nrf54_ppk2_A1.3mf` | transport lids: nRF54L15 DK, PPK II |
 | `lid_fit_test_A1.3mf` | nRF52840 DK lid rim without the top, to check the grip before printing the lids |
+| `nrf54_ppk2_A1.3mf` | nRF54L15 DK + PPK II enclosures complete (base, frame, panel, caps) |
+| `ravens_nrf54_ppk2_A1.3mf` | the nRF54L15 and PPK II ravens |
 
 **Each enclosure has its own raven size.** Ravens from one enclosure won't fit another.
 
@@ -113,6 +115,12 @@ It fits the frames you have already printed (their outer size has not changed), 
   need a firm push and hold the enclosure when lifted. Too loose or too tight → change `lid_interf`
   in `P` (±0.1 mm) and rebuild.
 
+## Feet
+
+Four hexagonal recesses under every base, 9.1 mm across flats and 0.8 mm deep: stick-on
+**Ø8 mm** pads, 2–3 mm thick. Felt slides (protects furniture); silicone / rubber bumpers keep the
+enclosure in place when cables are plugged in.
+
 ## Clearances
 
 | Joint | Clearance |
@@ -171,5 +179,6 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 | v11 | nRF54L15 DK (PCA10156): six M3 screws, tabs only beside solid panel areas, windows for the port headers, power slider, LED0-3 and the P4 current-measurement header (PPK), caps for BUTTON 0-3 and RESET |
 | v12 | Power Profiler Kit II (PCA63100): every connector through the walls (2× micro USB, power slider, logic port P2, DUT P1, P3), LED windows, a vent grille over the 1 A LDO / buck-boost / MOSFETs and over the PCB cut-out, floor slots under it (chimney). Generator: `floor_vents`, `label_at`, `pilot_d` |
 | v13 | Transport lids for all six enclosures: friction fit with crush ribs, rest on the bezel, engraved raven outline and board name. Fit every frame already printed. Fit-test rim plate. `verify.py` checks that every rib grips and the skirt stays above the ports |
+| v14 | Plates: `nrf54_ppk2` (both newer enclosures complete), `ravens_nrf54_ppk2`. Feet documented (Ø8 mm pads) |
 
 ![STM panels with ribs](../docs/img/stm_panels_ribs.png)
