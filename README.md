@@ -3,7 +3,7 @@
 **An embedded homelab: 3D-printed enclosures for my dev boards, hardware-in-the-loop (HIL) testing,
 remote flashing of MCUs and FPGAs, and Yocto builds on a Raspberry Pi 5.**
 
-![The four enclosures](docs/img/enclosures_overview.png)
+![The enclosures](docs/img/enclosures_overview.png)
 
 Every board on the desk gets a matching enclosure with a low-poly raven 🐦‍⬛, a fixed place on the
 HIL rack and an entry in the inventory. CI builds and flashes the boards through a
@@ -13,7 +13,7 @@ Raspberry Pi 5 that acts as the lab controller.
 
 | Area | What | State |
 |---|---|---|
-| [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v10, printed on the A1 |
+| [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v11, printed on the A1 |
 | [`firmware/`](firmware/) | Zephyr 4.5 `hil-smoke` app used as the first HIL test | ✅ builds for all four boards, waiting for the rig |
 | [`fpga/`](fpga/) | Tang Nano 20K `hil-smoke` gateware, open-source flow (Yosys + nextpnr + Apicula) | ✅ simulates and builds, waiting for the rig |
 | [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | 🟡 waiting for the RPi 5 |
@@ -29,6 +29,7 @@ Plan and progress: [docs/roadmap.md](docs/roadmap.md).
 |---|---|---|---|
 | nRF52840 DK (PCA10056) | nRF52840 | SEGGER J-Link OB | ✅ |
 | nRF5340 DK (PCA10095) + nRF7002 EK | nRF5340 + nRF7002 (Wi-Fi 6) | SEGGER J-Link OB | ✅ (gateway) |
+| nRF54L15 DK (PCA10156) | nRF54L15 | SEGGER J-Link OB | ✅ |
 | STM32F3DISCOVERY (MB1035) | STM32F303VC | ST-LINK | ✅ |
 | NUCLEO-F446RE (MB1136) | STM32F446RE | ST-LINK/V2-1 | ✅ |
 | nRF52840 Dongle (PCA10059) | nRF52840 | – (SWD probe for HIL) | – (USB stick) |
@@ -48,7 +49,7 @@ flowchart LR
     gh -->|self-hosted, label hil| rpi[Raspberry Pi 5 8 GB<br/>HIL controller]
     build -->|wic image| rpi
     ci -->|firmware artifacts| rpi
-    rpi -->|SWD via J-Link OB / ST-LINK / probe, UART| mcu[nRF52840 DK<br/>nRF5340 DK + nRF7002 EK<br/>F3 Discovery<br/>Nucleo-F446RE<br/>nRF52840 Dongle]
+    rpi -->|SWD via J-Link OB / ST-LINK / probe, UART| mcu[nRF52840 DK<br/>nRF5340 DK + nRF7002 EK<br/>nRF54L15 DK<br/>F3 Discovery<br/>Nucleo-F446RE<br/>nRF52840 Dongle]
     rpi -->|openFPGALoader, UART| fpga[Tang Nano 20K]
     ci -->|bitstream| rpi
     rpi -->|SD mux / netboot, UART| sbc[Yocto target]

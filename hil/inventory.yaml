@@ -42,6 +42,20 @@ boards:
     baud: 115200
     hub_port: 2
 
+  nrf54l15dk:
+    name: nRF54L15 DK (PCA10156)
+    zephyr_board: nrf54l15dk/nrf54l15/cpuapp
+    flash:
+      tool: probe-rs
+      chip: nRF54L15            # probe-rs target written by hand (no CMSIS pack yet); check after updates
+      probe: "1366:TODO:TODO"   # SEGGER J-Link OB (nRF5340 interface MCU)
+    fallback:
+      tool: nrfutil             # x86 hosts only
+      serial_number: "TODO"
+    uart: /dev/raven/nrf54l15dk-uart   # J-Link OB exposes 2 VCOMs: pick the one that prints the banner
+    baud: 115200
+    hub_port: 7
+
   f3discovery:
     name: STM32F3DISCOVERY (MB1035)
     zephyr_board: stm32f3_disco@E      # MB1035 rev E (Zephyr default is rev B)

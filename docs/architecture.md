@@ -24,6 +24,7 @@ flowchart TB
             mux[SD mux]
             n52[nRF52840 DK]
             n53[nRF5340 DK + nRF7002 EK]
+            n54[nRF54L15 DK]
             f3[F3 Discovery]
             nu[Nucleo-F446RE]
             dg[nRF52840 Dongle]
@@ -37,7 +38,7 @@ flowchart TB
     hosted -- firmware + bitstreams --> rpi
     build -- wic.bz2 + bmap --> rpi
     rpi --- hub
-    hub --- n52 & n53 & f3 & nu & dg & tn
+    hub --- n52 & n53 & n54 & f3 & nu & dg & tn
     rpi -- usbsdmux / sd-mux-ctrl --> mux --- sbc
     rpi -- UART --> sbc
 ```
@@ -76,8 +77,9 @@ wear. It needs a TFTP/HTTP server on the lab network; see [`hil/rpi-flash/README
 ## Naming
 
 - Hosts: `raven-build`, `raven-hil-01`.
-- Board IDs (inventory, workflows, logs): `nrf52840dk`, `nrf5340dk_nrf7002ek`, `f3discovery`,
-  `nucleo_f446re` (the same keys the enclosure generator uses), `nrf52840dongle`, `tangnano20k`.
+- Board IDs (inventory, workflows, logs): `nrf52840dk`, `nrf5340dk_nrf7002ek`, `nrf54l15dk`,
+  `f3discovery`, `nucleo_f446re` (the same keys the enclosure generator uses), `nrf52840dongle`,
+  `tangnano20k`.
 - udev symlinks: `/dev/raven/<board>-uart`.
 
 ## Network (planned)

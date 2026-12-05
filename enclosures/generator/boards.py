@@ -57,6 +57,33 @@ BOARDS = {
                  (110.58, 4.50, 0, 0.7), (120.84, 4.50, 0, 0.7)],
         emblem=(117.0, 31.5, 28.0), ring=None,
     ),
+    # ------------------------------------------------------------ nRF54L15 DK (PCA10156 v1.0.0, 400708)
+    # 117.0 x 63.5 mm (4.6065" x 2.5"), six M3 holes. Top: USB-C debugger (W edge), power slide switch
+    # SW4 (top-left, slider on top), RESET SW1, port headers P0-P2 (2x10, 2.54 mm) in the middle,
+    # nRF54L15 + coax J1 on the right, BUTTON 0-3 (bottom right), LED0-3 (top right), NFC FPC J7 (N edge).
+    # Bottom: only test pads and a few through-hole pins.
+    'nrf54l15dk': dict(
+        file='nRF54L15-DK', label='nRF54L15 DK',
+        pcb=(117.0, 63.5), below=4.5, above=11.0,
+        screws=[(8.004, 5.001), (12.603, 58.499), (44.005, 5.001), (44.005, 58.499),
+                (106.004, 5.001), (113.104, 58.499)],
+        supports=[(63.0, 31.75), (63.0, 44.45), (76.0, 12.0)],
+        # tabs only where the panel is solid (no thin strips next to a window)
+        tabs=[('W', 42.0, 8), ('E', 30.0, 8), ('N', 111.0, 6), ('S', 109.0, 6)],
+        ports=[dict(side='W', pos=24.13, w=13, z0=-2.5, z1=6.0),            # J3 USB-C (debugger)
+               dict(side='N', pos=87.13, w=10, z0=-0.3, z1=2.5)],           # J7 NFC antenna FPC
+        windows=[(10.5, 2.4, 81.5, 61.0),          # P0-P2 + P30-P32, debugger, PMIC, P5, P6, P19 debug out
+                 (2.5, 54.5, 6.8, 61.0),           # SW4 power slider (reach it with a pen)
+                 (96.0, 54.0, 105.5, 61.0),        # LED0-3
+                 (91.0, 44.0, 100.5, 49.2)],       # P4 VDD:nRF current measurement (PPK)
+        win_ch=0.3,
+        ribs=[(10.5, 0.8, 52.5, 2.2, 2.0), (70.5, 0.8, 81.5, 2.2, 2.0),
+              (8.0, 61.4, 23.0, 62.8, 2.0), (34.0, 61.4, 81.5, 62.8, 2.0)],
+        buttons=[(87.92, 14.06, 0, 0), (98.18, 14.06, 0, 0),                # BUTTON 0, 1
+                 (87.92, 4.56, 0, 0.7), (98.18, 4.56, 0, 0.7),              # BUTTON 2, 3
+                 (5.34, 14.10, 0.6, 0)],                                    # RESET
+        emblem=(101.0, 31.5, 25.0), ring=None,
+    ),
     # ------------------------------------------------------------ STM32F3DISCOVERY (MB1035E)
     # 66 x 97 mm, no mounting holes. P1/P2 2x25 (x 5.1-10.1 and 55.9-60.9; y 1-64.5), pins down.
     'f3discovery': dict(

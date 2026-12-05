@@ -3,9 +3,11 @@
 ## Phase 0: enclosures ✅
 
 - [x] Parametric generator, data taken from the manufacturers' production files
-- [x] nRF52840 DK, nRF5340 DK + nRF7002 EK, STM32F3DISCOVERY, NUCLEO-F446RE
+- [x] nRF52840 DK, nRF5340 DK + nRF7002 EK, nRF54L15 DK, STM32F3DISCOVERY, NUCLEO-F446RE
 - [x] Snap-fit panel, lid detents, snap-in button caps, raven inlays
 - [x] v10 STM panels (ribs, continuous bottom strip)
+- [x] v11: nRF54L15 DK enclosure (from the PCA10156 production files)
+- [ ] Print the nRF54L15 DK enclosure
 - [ ] Final prints in PETG, ravens glued
 - [ ] Photos in `enclosures/photos/`
 

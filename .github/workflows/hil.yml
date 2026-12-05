@@ -36,6 +36,7 @@ jobs:
         include:          # board ids from hil/inventory.yaml, workflow that builds the image
           - {board: nrf52840dk, workflow: firmware.yml, image: zephyr.elf}
           - {board: nrf5340dk_nrf7002ek, workflow: firmware.yml, image: zephyr.elf}
+          - {board: nrf54l15dk, workflow: firmware.yml, image: zephyr.elf}
           - {board: f3discovery, workflow: firmware.yml, image: zephyr.elf}
           - {board: nucleo_f446re, workflow: firmware.yml, image: zephyr.elf}
           - {board: nrf52840dongle, workflow: firmware.yml, image: zephyr.elf}

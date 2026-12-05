@@ -10,6 +10,8 @@
 # --- Nordic DKs: SEGGER J-Link OB virtual COM ports (interface 00 = first VCOM) ---
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF52840DK", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf52840dk-uart"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF5340DK",  ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf5340dk-uart"
+# nRF54L15 DK: check which VCOM (interface 00 or 02) carries the Zephyr console
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF54L15DK", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf54l15dk-uart"
 
 # --- ST boards: ST-LINK virtual COM port ---
 SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_NUCLEO_F446RE", SYMLINK+="raven/nucleo_f446re-uart"

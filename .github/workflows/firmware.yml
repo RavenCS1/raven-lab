@@ -23,6 +23,8 @@ jobs:
             board: nrf52840dk/nrf52840
           - id: nrf5340dk_nrf7002ek
             board: nrf5340dk/nrf5340/cpuapp
+          - id: nrf54l15dk
+            board: nrf54l15dk/nrf54l15/cpuapp
           - id: f3discovery
             board: stm32f3_disco@E
           - id: nucleo_f446re

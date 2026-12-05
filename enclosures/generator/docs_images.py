@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.normpath(os.path.join(HERE, '..', '..', 'docs', 'img'))
 BG = (0.91, 0.90, 0.87)
 SHELL, PANEL, PCB, GOLD, LIGHT = (0.17, 0.17, 0.18), (0.25, 0.25, 0.26), (0.16, 0.42, 0.62), (0.70, 0.55, 0.25), (0.62, 0.62, 0.64)
-LABEL = {'nrf5340dk_nrf7002ek': 'nRF5340 DK + nRF7002 EK', 'nrf52840dk': 'nRF52840 DK',
+LABEL = {'nrf5340dk_nrf7002ek': 'nRF5340 DK + nRF7002 EK', 'nrf52840dk': 'nRF52840 DK', 'nrf54l15dk': 'nRF54L15 DK',
          'nucleo_f446re': 'NUCLEO-F446RE', 'f3discovery': 'STM32F3DISCOVERY'}
 
 
@@ -42,21 +42,25 @@ def _autocrop(im, pad=36):
 
 
 def overview():
-    order = ['nrf5340dk_nrf7002ek', 'nrf52840dk', 'nucleo_f446re', 'f3discovery']
+    order = ['nrf5340dk_nrf7002ek', 'nrf52840dk', 'nrf54l15dk', 'nucleo_f446re', 'f3discovery']
     tiles = []
     for k in order:
         _, items = _assembled(k)
         R.render(items, f'/tmp/ov_{k}.png', elev=32, azim=-58, size=(1400, 1050), bg=BG)
         tiles.append(_autocrop(Image.open(f'/tmp/ov_{k}.png').convert('RGB')))
-    head = 80
+    head, cols = 80, (3 if len(tiles) > 4 else 2)
+    rows = (len(tiles) + cols - 1) // cols
     cw, ch = max(t.width for t in tiles), max(t.height for t in tiles) + head
-    sheet = Image.new('RGB', (cw * 2, ch * 2), tuple(round(v * 255) for v in BG))
+    sheet = Image.new('RGB', (cw * cols, ch * rows), tuple(round(v * 255) for v in BG))
     d = ImageDraw.Draw(sheet)
     for i, (k, t) in enumerate(zip(order, tiles)):
-        x0, y0 = (i % 2) * cw, (i // 2) * ch
+        r, c = divmod(i, cols)
+        in_row = min(cols, len(tiles) - r * cols)              # centre a shorter last row
+        x0, y0 = (c + (cols - in_row) / 2) * cw, r * ch
+        x0 = int(x0)
         d.text((x0 + 30, y0 + 24), LABEL[k], fill=(30, 30, 32), font=_font(44))
         sheet.paste(t, (x0 + (cw - t.width) // 2, y0 + head + (ch - head - t.height) // 2))
-    sheet.thumbnail((2000, 2000))
+    sheet.thumbnail((2400, 2400))
     sheet.save(os.path.join(IMG, 'enclosures_overview.png'), optimize=True)
 
 

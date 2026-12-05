@@ -39,6 +39,11 @@ hil/
 - **nRF52840 DK / nRF5340 DK:** J-Link OB. If a board refuses to connect (APPROTECT), run
   `flash.py <board> --recover` once; it erases the whole chip. On the nRF5340, probe-rs flashes the
   application core; a network-core image (e.g. Bluetooth controller) needs its own step.
+- **nRF54L15 DK:** J-Link OB (an nRF5340 runs the debugger firmware), like the other DKs. probe-rs
+  supports the nRF54L15 with a hand-written target description (no CMSIS pack yet), so if flashing
+  fails after a probe-rs update, check `probe-rs chip list | grep nRF54L`.
+  The P4 header (VDD:nRF) is where the Power Profiler Kit goes for current measurements; the enclosure
+  panel leaves it open.
 - **nRF7002 EK:** a shield on the nRF5340 DK; build with `--shield nrf7002ek`. It has no debugger of its own.
 - **STM32F3DISCOVERY:** ST-LINK, no mounting holes; check whether its ST-LINK revision has a
   virtual COM port. If not, use a USB-UART on the Zephyr console pins.

@@ -2,7 +2,7 @@
 
     python plates.py              # -> ../plates/*.3mf
 
-ravens_A1.3mf               all four raven inlays, labelled with the enclosure they fit
+ravens_A1.3mf               all five raven inlays, labelled with the enclosure they fit
 nrf5340_caps_A1.3mf         the four long snap caps for the nRF5340 DK gateway
 stm_petg_reprint_A1.3mf     NUCLEO base + frame + panel, F3 panel, gateway caps (one-night PETG plate)
 """
@@ -21,8 +21,9 @@ def _wh(m):
 
 
 def ravens(out):
-    """Ravens differ per enclosure (Nordic 28 mm, F3 32 mm, Nucleo 26 mm) - names tell which is which."""
+    """Ravens differ per enclosure (Nordic 28 mm, nRF54L15 25 mm, F3 32 mm, Nucleo 26 mm) - names tell which is which."""
     rv = [('raven nRF52840 DK (28 mm)', 'nrf52840dk'), ('raven nRF5340 DK gateway (28 mm)', 'nrf5340dk_nrf7002ek'),
+          ('raven nRF54L15 DK (25 mm)', 'nrf54l15dk'),
           ('raven F3 Discovery (32 mm)', 'f3discovery'), ('raven Nucleo F446RE (26 mm)', 'nucleo_f446re')]
     parts = [(n, E.print_orient(E.Box(BOARDS[k]).raven())) for n, k in rv]
     gap = 8.0

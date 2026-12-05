@@ -17,13 +17,13 @@ Bambu Lab A1 (`*_plate_A1.3mf`, every part already in print orientation, no supp
 | 2. Frame (lid) | `*_2_frame.stl` | upside down |
 | 3. Panel | `*_3_panel.stl` | face on the bed (same texture as the frame) |
 | 4. Raven inlay *(optional)* | `*_4_raven.stl` | face up, any colour |
-| 5. Button caps (Nordic only) | `*_5_caps.stl` | cap on the bed |
+| 5. Button caps (Nordic DKs) | `*_5_caps.stl` | cap on the bed |
 
 Mixed plates in [`plates/`](plates/):
 
 | Plate | Contents |
 |---|---|
-| `ravens_A1.3mf` | all four ravens, each named after the enclosure it fits |
+| `ravens_A1.3mf` | all five ravens, each named after the enclosure it fits |
 | `nrf5340_caps_A1.3mf` | the four long snap caps for the nRF5340 gateway |
 | `stm_petg_reprint_A1.3mf` | NUCLEO base + frame + panel, F3 panel, gateway caps (one PETG night) |
 
@@ -32,6 +32,7 @@ Mixed plates in [`plates/`](plates/):
 | Enclosure | Raven width |
 |---|---|
 | nRF52840 DK, nRF5340 DK gateway | 28 mm (same file fits both) |
+| nRF54L15 DK | 25 mm |
 | STM32F3DISCOVERY | 32 mm |
 | NUCLEO-F446RE | 26 mm |
 
@@ -64,7 +65,7 @@ glass-filled filaments with it, because it wears out quickly.
 ## Assembly
 
 1. **Board → base.** Lay the PCB on the posts; Nordic and Nucleo boards get screws in the mounting
-   holes (2.5 mm pilot holes for M3 self-tapping or M2.5 screws). The F3 Discovery has no
+   holes (six on the nRF54L15 DK; 2.5 mm pilot holes for M3 self-tapping or M2.5 screws). The F3 Discovery has no
    mounting holes and simply rests on support posts.
 2. **Panel → frame.** Push the panel into the frame **from below** until the wedges click on all
    sides.
@@ -140,5 +141,6 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 | v8 | raven alignment base 0.2 mm narrower per side (elephant foot on both parts) |
 | v9 | gateway caps: split only in a short window under the head, solid long shaft |
 | v10 | F3 / Nucleo panels: window raised between the headers, smaller window chamfer, 2 mm ribs under narrow strips (they used to fall apart on the bed). Fit the v9 frames and bases. |
+| v11 | nRF54L15 DK (PCA10156): six M3 screws, tabs only beside solid panel areas, windows for the port headers, power slider, LED0-3 and the P4 current-measurement header (PPK), caps for BUTTON 0-3 and RESET |
 
 ![STM panels with ribs](../docs/img/stm_panels_ribs.png)
