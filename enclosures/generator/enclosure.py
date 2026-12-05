@@ -41,6 +41,13 @@ P = dict(
     btn_barb=0.2, snap_gap=0.5, btn_slot=1.5, slot_len=10.6,  # snap barb: split only 10.6 mm (same as nRF52840)
     btn_gap=0.7, groove_d=3.8,                                # C-clip variant: groove under the panel
     clip_t=1.2, clip_od=7.6, clip_open=3.2,                   # C-clip
+    # transport lid: pushed over the frame top, fits frames already printed (no new features on them)
+    lid_clr=0.3,     # skirt <-> frame wall gap per side (the wall itself never binds)
+    lid_interf=0.2,  # crush ribs reach this far into the frame wall -> the grip
+    lid_wall=1.6, lid_top=1.6,
+    lid_skirt=8.0,   # max skirt depth; stops 0.6 mm above the highest port cut-out
+    lid_head=1.0,    # headroom over the raven and the button caps
+    lid_engrave=0.5,
 )
 
 
@@ -491,6 +498,97 @@ class Box:
         fp = self.raven_footprint(-P['inlay_fit'])          # same cleaned outline as the pocket
         base = prism(fp, self.z_face - P['inlay_d'] + 0.1, self.z_face + 0.2)
         return rel + base
+
+    # ------------------------------------------------ transport lid (print top down)
+    def lid_geometry(self):
+        """Heights of the lid in assembled coordinates. The skirt ends above every port cut-out,
+        the ceiling clears the raven and the button caps by lid_head."""
+        p, b = P, self.b
+        z_r = self.z_s - p['rabbet']
+        port_top = max([self.z_top + pt['z1'] for pt in b['ports']] + [z_r])
+        depth = min(p['lid_skirt'], self.z_lid - port_top - 0.6, self.z_lid - z_r - 0.6)
+        tops = [self.raven().bounding_box()[5]] + [c.bounding_box()[5] for c in self.plungers()]
+        z_ceil = max(tops) + p['lid_head']
+        lin = self.outer.offset(p['lid_clr'], JoinType.Miter)
+        return dict(z_bot=self.z_lid - depth, z_ceil=z_ceil, z_top=z_ceil + p['lid_top'], lin=lin,
+                    lout=lin.offset(p['lid_wall'], JoinType.Miter),
+                    recess=self.cav.offset(-p['bez_lip'] + 0.6, JoinType.Miter))   # rests on 2.2 mm of bezel
+
+    def lid_ribs(self, G):
+        """Vertical crush ribs inside the skirt (triangular, tapered at both ends)."""
+        p = P
+        x0, y0, x1, y1 = G['lin'].bounds()
+        prot, h = p['lid_clr'] + p['lid_interf'], 1.0
+        z0, z1 = G['z_bot'] + 0.2, self.z_lid - p['top_ch'] - 0.2       # below the frame's top chamfer
+        out = []
+        for side in 'SNWE':
+            lo, hi = (x0, x1) if side in 'SN' else (y0, y1)
+            span = hi - lo
+            for f in ((0.2, 0.5, 0.8) if span > 100 else (0.25, 0.75) if span > 50 else (0.5,)):
+                c = lo + span * f
+
+                def tri(pr):           # CCW, base 0.05 mm inside the skirt wall
+                    pts = {'S': [(c - h, y0 - 0.05), (c + h, y0 - 0.05), (c, y0 + pr)],
+                           'N': [(c + h, y1 + 0.05), (c - h, y1 + 0.05), (c, y1 - pr)],
+                           'W': [(x0 - 0.05, c + h), (x0 - 0.05, c - h), (x0 + pr, c)],
+                           'E': [(x1 + 0.05, c - h), (x1 + 0.05, c + h), (x1 - pr, c)]}[side]
+                    return CrossSection([np.array(pts)])
+                out.append(Manifold.batch_hull([prism(tri(0.05), z0, z0 + 0.01), prism(tri(prot), z0 + 0.8, z1 - 0.4),
+                                                prism(tri(0.05), z1 - 0.01, z1)]))
+        return out
+
+    def lid_label(self, G):
+        """Board name on the lid top: largest size that fits beside the raven, centred in the free strip."""
+        b = self.b
+        txt = b.get('label') or b['file']
+        region = G['lout'].offset(-3.0, JoinType.Miter)
+        keep = self.raven_footprint().offset(3.0, JoinType.Round, circular_segments=12)
+        rx0, ry0, rx1, ry1 = region.bounds()
+        longx = (rx1 - rx0) >= (ry1 - ry0)
+        for size in (8.0, 7.0, 6.0, 5.5, 5.0, 4.5, 4.0, 3.5):
+            # scan lines parallel to the long axis, nearest to the middle first
+            mid = (ry0 + ry1) / 2 if longx else (rx0 + rx1) / 2
+            half = (ry1 - ry0) / 2 if longx else (rx1 - rx0) / 2
+            for k in range(int(half)):
+                for line in (mid - k, mid + k) if k else (mid,):
+                    ok = []
+                    a0, a1 = (rx0, rx1) if longx else (ry0, ry1)
+                    for s in np.arange(a0, a1, 1.0):
+                        cx, cy = (s, line) if longx else (line, s)
+                        t = text_cs(txt, size, cx, cy, 'center')
+                        if (t - region).area() < 1e-3 and (t ^ keep).area() < 1e-3:
+                            ok.append(s)
+                    if ok:
+                        s = (min(ok) + max(ok)) / 2          # centre of the free strip
+                        cx, cy = (s, line) if longx else (line, s)
+                        return text_cs(txt, size, cx, cy, 'center')
+        return None
+
+    def lid(self, fit_ring=False):
+        """Friction lid for transport: skirt over the top of the frame, crush ribs for grip, flat
+        ring resting on the bezel, recess over the raven and caps. Top engraved with the raven
+        outline (same spot as the raven below) and the board name.
+        fit_ring: same skirt and rim with the top cut away -> a quick print to check the grip.
+        Returns (body, ribs) in assembled coordinates."""
+        p = P
+        G = self.lid_geometry()
+        body = chamfered(G['lout'], G['z_bot'], G['z_top'], top=1.0)
+        cuts = [prism(G['lin'], G['z_bot'] - 1, self.z_lid),
+                prism(G['recess'], self.z_lid - 0.01, G['z_ceil']),
+                Manifold.batch_hull([prism(G['lin'].offset(0.5, JoinType.Miter), G['z_bot'] - 0.01, G['z_bot']),
+                                     prism(G['lin'], G['z_bot'] + 0.5, G['z_bot'] + 0.51)])]   # lead-in
+        if fit_ring:
+            cuts.append(prism(G['recess'], self.z_lid - 1, G['z_top'] + 1))
+        else:
+            zt, d = G['z_top'], p['lid_engrave']
+            fp = self.raven_footprint()
+            outline = fp.offset(0.45, JoinType.Round, circular_segments=12) - fp.offset(-0.45, JoinType.Round, circular_segments=12)
+            cuts.append(prism(outline, zt - d, zt + 1))
+            t = self.lid_label(G)
+            if t is not None:
+                cuts.append(prism(t, zt - d, zt + 1))
+        body = body - Manifold.batch_boolean(cuts, m3.OpType.Add)
+        return body, self.lid_ribs(G)
 
     def pcb_dummy(self):
         L, W = self.b['pcb']

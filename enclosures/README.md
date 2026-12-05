@@ -18,6 +18,7 @@ Bambu Lab A1 (`*_plate_A1.3mf`, every part already in print orientation, no supp
 | 3. Panel | `*_3_panel.stl` | face on the bed (same texture as the frame) |
 | 4. Raven inlay *(optional)* | `*_4_raven.stl` | face up, any colour |
 | 5. Button caps (Nordic DKs) | `*_5_caps.stl` | cap on the bed |
+| 6. Transport lid *(optional)* | `*_6_lid.stl` | top on the bed |
 
 Mixed plates in [`plates/`](plates/):
 
@@ -26,6 +27,9 @@ Mixed plates in [`plates/`](plates/):
 | `ravens_A1.3mf` | all six ravens, each named after the enclosure it fits |
 | `nrf5340_caps_A1.3mf` | the four long snap caps for the nRF5340 gateway |
 | `stm_petg_reprint_A1.3mf` | NUCLEO base + frame + panel, F3 panel, gateway caps (one PETG night) |
+| `lids_A1.3mf` | transport lids: nRF52840 DK, nRF5340 gateway, F3 Discovery, Nucleo |
+| `lids_nrf54_ppk2_A1.3mf` | transport lids: nRF54L15 DK, PPK II |
+| `lid_fit_test_A1.3mf` | nRF52840 DK lid rim without the top, to check the grip before printing the lids |
 
 **Each enclosure has its own raven size.** Ravens from one enclosure won't fit another.
 
@@ -90,6 +94,25 @@ glass-filled filaments with it, because it wears out quickly.
 - On PETG, lightly scuff the raven's alignment base with fine sandpaper for a stronger bond.
 - Skip the activator spray: it fogs the surface.
 
+## Transport lid
+
+A cap that pushes onto the top of the frame and protects the raven and the button caps in a bag.
+It fits the frames you have already printed (their outer size has not changed), so nothing has to be reprinted.
+
+![Transport lid](../docs/img/transport_lid.png)
+
+- **Grip:** the skirt clears the frame wall by 0.3 mm per side; small vertical crush ribs
+  (8–10 per lid) reach 0.2 mm into the wall and hold it.
+- **Stop:** the lid rests on the bezel, so the ceiling never touches the raven or the caps
+  (1 mm headroom). The caps aren't pressed during transport.
+- **Ports:** the skirt ends 0.6 mm above the highest connector cut-out (5–8 mm deep), so it never
+  catches on a connector.
+- **Top:** engraved raven outline (over the real raven) and the board name.
+- **Print** top down, no supports, PETG preferred (the ribs give a little instead of cracking).
+- **Fit test first:** `plates/lid_fit_test_A1.3mf` is the nRF52840 DK lid without its top. It should
+  need a firm push and hold the enclosure when lifted. Too loose or too tight → change `lid_interf`
+  in `P` (±0.1 mm) and rebuild.
+
 ## Clearances
 
 | Joint | Clearance |
@@ -99,6 +122,7 @@ glass-filled filaments with it, because it wears out quickly.
 | Panel ↔ frame | 0.25 mm |
 | Raven ↔ pocket | 0.15 mm (pocket) + 0.2 mm (narrower raven base) per side |
 | Button cap shaft ↔ hole | 5.0 mm in 5.6 mm, barb 0.2 mm |
+| Transport lid ↔ frame | 0.3 mm per side, crush ribs 0.2 mm interference |
 
 All parameters are in the `P` dictionary at the top of [`generator/enclosure.py`](generator/enclosure.py).
 
@@ -109,8 +133,8 @@ cd generator
 pip install -r requirements.txt               # core: STL + 3MF
 python build_all.py                           # all boards -> ../models (add --no-render on headless boxes)
 python build_all.py nucleo_f446re             # one board
-python plates.py                              # mixed plates -> ../plates
-python verify.py                              # collisions + watertight STL (used by CI)
+python plates.py                              # mixed plates and lid plates -> ../plates
+python verify.py                              # collisions, lid grip + watertight STL (used by CI)
 python check.py                               # collision report per part pair
 python docs_images.py                         # docs/img/*.png from the current models (needs the render extras)
 python emblem_variants.py                     # docs/img/emblem_variants.png
@@ -146,5 +170,6 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 | v10 | F3 / Nucleo panels: window raised between the headers, smaller window chamfer, 2 mm ribs under narrow strips (they used to fall apart on the bed). Fit the v9 frames and bases. |
 | v11 | nRF54L15 DK (PCA10156): six M3 screws, tabs only beside solid panel areas, windows for the port headers, power slider, LED0-3 and the P4 current-measurement header (PPK), caps for BUTTON 0-3 and RESET |
 | v12 | Power Profiler Kit II (PCA63100): every connector through the walls (2× micro USB, power slider, logic port P2, DUT P1, P3), LED windows, a vent grille over the 1 A LDO / buck-boost / MOSFETs and over the PCB cut-out, floor slots under it (chimney). Generator: `floor_vents`, `label_at`, `pilot_d` |
+| v13 | Transport lids for all six enclosures: friction fit with crush ribs, rest on the bezel, engraved raven outline and board name. Fit every frame already printed. Fit-test rim plate. `verify.py` checks that every rib grips and the skirt stays above the ports |
 
 ![STM panels with ribs](../docs/img/stm_panels_ribs.png)

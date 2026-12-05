@@ -10,6 +10,8 @@
 - [ ] Print the nRF54L15 DK enclosure
 - [x] v12: Power Profiler Kit II enclosure (vented)
 - [ ] Print the PPK II enclosure
+- [x] v13: transport lids for every enclosure (fit the frames already printed)
+- [ ] Print the lid fit test, then the lids
 - [ ] Final prints in PETG, ravens glued
 - [ ] Photos in `enclosures/photos/`
 
@@ -50,7 +52,8 @@
 ## Phase 4: nice to have
 
 - [ ] Enclosure for the RPi 5 and the Yocto board in the same raven style
-- [ ] Rack / pegboard mount for all enclosures
+- [ ] 10" mini rack: printed trays with pockets shaped like each enclosure (no reprint needed)
+- [ ] Gridfinity bins with the same pockets, for a transport case
 - [ ] Current measurement (nRF PPK2) in HIL tests
 - [ ] sstate mirror served to the dev machines
 - [ ] Dashboard with the latest HIL results per board

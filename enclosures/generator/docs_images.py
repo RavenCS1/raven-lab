@@ -1,7 +1,7 @@
 """Re-render the documentation images in docs/img/ from the current models.
 
     PYOPENGL_PLATFORM=osmesa python docs_images.py            # all
-    PYOPENGL_PLATFORM=osmesa python docs_images.py overview   # one of: overview, closeup, cap, ribs
+    PYOPENGL_PLATFORM=osmesa python docs_images.py overview   # one of: overview, closeup, cap, ribs, lid
 
 The raven emblem sheet has its own script (emblem_variants.py).
 """
@@ -90,7 +90,23 @@ def ribs():
     _autocrop(Image.open('/tmp/ribs.png').convert('RGB')).save(os.path.join(IMG, 'stm_panels_ribs.png'), optimize=True)
 
 
-JOBS = {'overview': overview, 'closeup': closeup, 'cap': cap, 'ribs': ribs}
+def lid():
+    """Transport lid: lifted above the nRF52840 DK enclosure, and upside down (print orientation)
+    so the crush ribs and the rim that rests on the bezel are visible."""
+    bx, items = _assembled('nrf52840dk')
+    body, ribs = bx.lid()
+    lid = body + E.Manifold.batch_boolean(ribs, E.m3.OpType.Add)
+    R.render(items + [(lid.translate([0, 0, 24]), SHELL, 0.7)], '/tmp/lid_a.png', elev=30, azim=-58, size=(1400, 1050), bg=BG)
+    R.render([(E.print_orient(lid, flip=True), LIGHT, 0.7)], '/tmp/lid_b.png', elev=48, azim=-62, size=(1400, 1050), bg=BG)
+    a, b = (_autocrop(Image.open(f).convert('RGB')) for f in ('/tmp/lid_a.png', '/tmp/lid_b.png'))
+    sheet = Image.new('RGB', (a.width + b.width, max(a.height, b.height)), tuple(round(v * 255) for v in BG))
+    sheet.paste(a, (0, (sheet.height - a.height) // 2))
+    sheet.paste(b, (a.width, (sheet.height - b.height) // 2))
+    sheet.thumbnail((2000, 2000))
+    sheet.save(os.path.join(IMG, 'transport_lid.png'), optimize=True)
+
+
+JOBS = {'overview': overview, 'closeup': closeup, 'cap': cap, 'ribs': ribs, 'lid': lid}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or JOBS:

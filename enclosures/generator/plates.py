@@ -5,6 +5,9 @@
 ravens_A1.3mf               all raven inlays, labelled with the enclosure they fit
 nrf5340_caps_A1.3mf         the four long snap caps for the nRF5340 DK gateway
 stm_petg_reprint_A1.3mf     NUCLEO base + frame + panel, F3 panel, gateway caps (one-night PETG plate)
+lids_A1.3mf                 transport lids: nRF52840 DK, nRF5340 DK gateway, F3 Discovery, Nucleo
+lids_nrf54_ppk2_A1.3mf      transport lids: nRF54L15 DK, PPK II
+lid_fit_test_A1.3mf         nRF52840 DK lid rim without the top: print first to check the grip
 """
 import os, argparse
 import enclosure as E
@@ -73,11 +76,42 @@ def stm_petg_reprint(out):
     E.write_3mf(objs, os.path.join(out, 'stm_petg_reprint_A1.3mf'))
 
 
+def _lid(key, fit_ring=False):
+    body, ribs = E.Box(BOARDS[key]).lid(fit_ring=fit_ring)
+    return E.print_orient(body + E.Manifold.batch_boolean(ribs, E.m3.OpType.Add), flip=True)   # top on the bed
+
+
+def _columns(out, name, cols, G=8.0):
+    """cols: list of columns, each a list of (object name, Manifold); centred on the bed."""
+    widths = [max(_wh(m)[0] for _, m in c) for c in cols]
+    heights = [sum(_wh(m)[1] for _, m in c) + G * (len(c) - 1) for c in cols]
+    W = sum(widths) + G * (len(cols) - 1)
+    assert W <= BED - 6 and max(heights) <= BED - 6, (name, W, heights)
+    objs, x = [], (BED - W) / 2
+    for c, w, h in zip(cols, widths, heights):
+        y = (BED - h) / 2
+        for n, m in c:
+            objs.append((n, [('lid', m)], (x, y)))
+            y += _wh(m)[1] + G
+        x += w + G
+    E.write_3mf(objs, os.path.join(out, name))
+
+
+def lids(out):
+    _columns(out, 'lids_A1.3mf', [[('lid nRF52840 DK', _lid('nrf52840dk')), ('lid nRF5340 DK gateway', _lid('nrf5340dk_nrf7002ek'))],
+                                   [('lid STM32F3DISCOVERY', _lid('f3discovery')), ('lid NUCLEO-F446RE', _lid('nucleo_f446re'))]])
+    _columns(out, 'lids_nrf54_ppk2_A1.3mf', [[('lid nRF54L15 DK', _lid('nrf54l15dk')), ('lid PPK II', _lid('ppk2'))]])
+
+
+def lid_fit_test(out):
+    _columns(out, 'lid_fit_test_A1.3mf', [[('lid fit test nRF52840 DK', _lid('nrf52840dk', fit_ring=True))]])
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='Build the mixed print plates.')
     ap.add_argument('--out', default=DEFAULT_OUT)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    for fn in (ravens, nrf5340_caps, stm_petg_reprint):
+    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lid_fit_test):
         fn(a.out)
         print('ok', fn.__name__)

@@ -53,6 +53,13 @@ def build(key, b, previews=True, out_root=DEFAULT_OUT):
         E.to_stl(btn_p, f'{out}/{stem}_5_caps.stl')
 
         report['buttons'] = len(plung)
+    # transport lid: separate part, not on the enclosure plate (see plates.py for lid plates)
+    lid_body, lid_ribs = bx.lid()
+    lid = lid_body + E.Manifold.batch_boolean(lid_ribs, E.m3.OpType.Add)
+    assert lid.status() == E.m3.Error.NoError, (key, 'lid', lid.status())
+    E.to_stl(E.print_orient(lid, flip=True), f'{out}/{stem}_6_lid.stl')
+    x0, y0, z0, x1, y1, z1 = lid.bounding_box()
+    report['lid'] = dict(vol_cm3=round(lid.volume() / 1000, 1), size=[round(x1 - x0, 1), round(y1 - y0, 1), round(z1 - z0, 1)])
     # one 3MF with all parts on the A1 plate (256x256): simple shelf packing, rotate 90° if needed
     parts = [(f'{stem} base', [('base', base_p)]), (f'{stem} frame', [('frame', frame_p)]),
              (f'{stem} panel', [('panel', panel_p)]), (f'{stem} raven', [('raven', raven_p)])]
