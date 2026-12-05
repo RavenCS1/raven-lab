@@ -29,6 +29,7 @@ Mixed plates in [`plates/`](plates/):
 | `stm_petg_reprint_A1.3mf` | NUCLEO base + frame + panel, F3 panel, gateway caps (one PETG night) |
 | `lids_A1.3mf` | transport lids: nRF52840 DK, nRF5340 gateway, F3 Discovery, Nucleo |
 | `lids_nrf54_ppk2_A1.3mf` | transport lids: nRF54L15 DK, PPK II |
+| `lids_all_A1.3mf` | all six transport lids on one plate (~140 cm³, 4 mm from the bed edges: no brim) |
 | `lid_fit_test_A1.3mf` | nRF52840 DK lid rim without the top, to check the grip before printing the lids |
 | `nrf54_ppk2_A1.3mf` | nRF54L15 DK + PPK II enclosures complete (base, frame, panel, caps) |
 | `ravens_nrf54_ppk2_A1.3mf` | the nRF54L15 and PPK II ravens |

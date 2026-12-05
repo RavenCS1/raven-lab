@@ -8,6 +8,7 @@ stm_petg_reprint_A1.3mf     NUCLEO base + frame + panel, F3 panel, gateway caps 
 lids_A1.3mf                 transport lids: nRF52840 DK, nRF5340 DK gateway, F3 Discovery, Nucleo
 lids_nrf54_ppk2_A1.3mf      transport lids: nRF54L15 DK, PPK II
 lid_fit_test_A1.3mf         nRF52840 DK lid rim without the top: print first to check the grip
+lids_all_A1.3mf             all six transport lids on one plate
 nrf54_ppk2_A1.3mf           nRF54L15 DK + PPK II enclosures complete (base, frame, panel, caps)
 ravens_nrf54_ppk2_A1.3mf    the nRF54L15 and PPK II ravens
 """
@@ -107,6 +108,32 @@ def lids(out):
     _columns(out, 'lids_nrf54_ppk2_A1.3mf', [[('lid nRF54L15 DK', _lid('nrf54l15dk')), ('lid PPK II', _lid('ppk2'))]])
 
 
+def lids_all(out, G=5.0):
+    """All six lids on one plate (84 % of the bed). Left: the three Nordic DK lids stacked;
+    right: PPK II and Nucleo stacked, F3 Discovery turned 90° below them, beside the nRF54L15 lid."""
+    L = {k: _lid(k) for k in ('nrf52840dk', 'nrf5340dk_nrf7002ek', 'nrf54l15dk', 'ppk2', 'nucleo_f446re')}
+    L['f3discovery'] = _rot90(_lid('f3discovery'))
+    wh = {k: _wh(m) for k, m in L.items()}
+    h_dk = wh['nrf52840dk'][1]
+    xr = wh['nrf52840dk'][0] + G
+    pos = {'nrf52840dk': (0, 0), 'nrf5340dk_nrf7002ek': (0, h_dk + G), 'nrf54l15dk': (0, 2 * (h_dk + G)),
+           'ppk2': (xr, 0), 'nucleo_f446re': (xr, wh['ppk2'][1] + G)}
+    pos['f3discovery'] = (wh['nrf54l15dk'][0] + G, pos['nucleo_f446re'][1] + wh['nucleo_f446re'][1] + G)
+    box = {k: (x, y, x + wh[k][0], y + wh[k][1]) for k, (x, y) in pos.items()}
+    for a in box:                                     # keep G between every pair
+        for b in box:
+            if a < b:
+                A, B = box[a], box[b]
+                assert A[2] + G <= B[0] + 1e-6 or B[2] + G <= A[0] + 1e-6 or A[3] + G <= B[1] + 1e-6 or B[3] + G <= A[1] + 1e-6, (a, b)
+    W = max(v[2] for v in box.values()); H = max(v[3] for v in box.values())
+    assert W <= BED - 6 and H <= BED - 6, (W, H)
+    ox, oy = (BED - W) / 2, (BED - H) / 2
+    names = {'nrf52840dk': 'nRF52840 DK', 'nrf5340dk_nrf7002ek': 'nRF5340 DK gateway', 'nrf54l15dk': 'nRF54L15 DK',
+             'ppk2': 'PPK II', 'nucleo_f446re': 'NUCLEO-F446RE', 'f3discovery': 'STM32F3DISCOVERY'}
+    E.write_3mf([(f'lid {names[k]}', [('lid', L[k])], (x + ox, y + oy)) for k, (x, y) in pos.items()],
+                os.path.join(out, 'lids_all_A1.3mf'))
+
+
 def lid_fit_test(out):
     _columns(out, 'lid_fit_test_A1.3mf', [[('lid fit test nRF52840 DK', _lid('nrf52840dk', fit_ring=True))]])
 
@@ -149,6 +176,6 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=DEFAULT_OUT)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lid_fit_test, nrf54_ppk2, ravens_nrf54_ppk2):
+    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lids_all, lid_fit_test, nrf54_ppk2, ravens_nrf54_ppk2):
         fn(a.out)
         print('ok', fn.__name__)
