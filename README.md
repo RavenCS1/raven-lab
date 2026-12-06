@@ -13,7 +13,7 @@ Raspberry Pi 5 that acts as the lab controller.
 
 | Area | What | State |
 |---|---|---|
-| [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v12, printed on the A1 |
+| [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v15, printed on the A1 |
 | [`firmware/`](firmware/) | Zephyr 4.5 `hil-smoke` app used as the first HIL test | ✅ builds for all four boards, waiting for the rig |
 | [`fpga/`](fpga/) | Tang Nano 20K `hil-smoke` gateware, open-source flow (Yosys + nextpnr + Apicula) | ✅ simulates and builds, waiting for the rig |
 | [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | 🟡 waiting for the RPi 5 |
@@ -36,7 +36,7 @@ Plan and progress: [docs/roadmap.md](docs/roadmap.md).
 | Sipeed Tang Nano 20K | Gowin GW2AR-18 FPGA | BL616 (JTAG + UART) | – (on a breadboard) |
 | Nordic Power Profiler Kit II (PCA63100) | – (current measurement, 200 nA – 1 A) | – | ✅ vented |
 | Raspberry Pi 5 8 GB | BCM2712 | – | HIL controller, *coming soon* |
-| Yocto target board | TBD | – | *coming soon* |
+| NXP FRDM-IMX8MPLUS (Yocto target) | i.MX 8M Plus (4× Cortex-A53 + M7, NPU) | USB-C debug UART (CH342F), JTAG header | ✅ v15 (board ordered) |
 
 The full hardware list, including cables and power, is in [docs/inventory.md](docs/inventory.md).
 
@@ -53,7 +53,7 @@ flowchart LR
     rpi -->|SWD via J-Link OB / ST-LINK / probe, UART| mcu[nRF52840 DK<br/>nRF5340 DK + nRF7002 EK<br/>nRF54L15 DK<br/>F3 Discovery<br/>Nucleo-F446RE<br/>nRF52840 Dongle]
     rpi -->|openFPGALoader, UART| fpga[Tang Nano 20K]
     ci -->|bitstream| rpi
-    rpi -->|SD mux / netboot, UART| sbc[Yocto target]
+    rpi -->|SD mux / netboot, UART| sbc[Yocto target<br/>FRDM-IMX8MPLUS]
     rpi -->|uhubctl| hub[USB hub with per-port power]
     hub --- mcu
     hub --- fpga
@@ -63,8 +63,9 @@ More detail in [docs/architecture.md](docs/architecture.md). Design decisions ar
 
 ## Quick start
 
-**Print an enclosure.** Open `enclosures/models/<board>/<board>_plate_A1.3mf` in Bambu Studio. Print
-settings and assembly are in [enclosures/README.md](enclosures/README.md).
+**Print an enclosure.** Open `enclosures/models/<board>/<board>_plate_A1.3mf` in Bambu Studio (the
+FRDM-IMX8MPLUS is too big for one plate: `_plate_A1_1_base` … `_4_raven`). Print settings and assembly
+are in [enclosures/README.md](enclosures/README.md).
 
 **Rebuild the models after changing a board definition.**
 

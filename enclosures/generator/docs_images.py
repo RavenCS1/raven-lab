@@ -16,7 +16,7 @@ IMG = os.path.normpath(os.path.join(HERE, '..', '..', 'docs', 'img'))
 BG = (0.91, 0.90, 0.87)
 SHELL, PANEL, PCB, GOLD, LIGHT = (0.17, 0.17, 0.18), (0.25, 0.25, 0.26), (0.16, 0.42, 0.62), (0.70, 0.55, 0.25), (0.62, 0.62, 0.64)
 LABEL = {'nrf5340dk_nrf7002ek': 'nRF5340 DK + nRF7002 EK', 'nrf52840dk': 'nRF52840 DK', 'nrf54l15dk': 'nRF54L15 DK',
-         'nucleo_f446re': 'NUCLEO-F446RE', 'f3discovery': 'STM32F3DISCOVERY', 'ppk2': 'Power Profiler Kit II'}
+         'nucleo_f446re': 'NUCLEO-F446RE', 'f3discovery': 'STM32F3DISCOVERY', 'ppk2': 'Power Profiler Kit II', 'imx8mp_frdm': 'FRDM-IMX8MPLUS'}
 
 
 def _font(size):
@@ -42,13 +42,13 @@ def _autocrop(im, pad=36):
 
 
 def overview():
-    order = ['nrf5340dk_nrf7002ek', 'nrf52840dk', 'nrf54l15dk', 'nucleo_f446re', 'f3discovery', 'ppk2']
+    order = ['nrf5340dk_nrf7002ek', 'nrf52840dk', 'nrf54l15dk', 'imx8mp_frdm', 'nucleo_f446re', 'f3discovery', 'ppk2']
     tiles = []
     for k in order:
         _, items = _assembled(k)
         R.render(items, f'/tmp/ov_{k}.png', elev=32, azim=-58, size=(1400, 1050), bg=BG)
         tiles.append(_autocrop(Image.open(f'/tmp/ov_{k}.png').convert('RGB')))
-    head, cols = 80, (3 if len(tiles) > 4 else 2)
+    head, cols = 80, (4 if len(tiles) > 6 else 3 if len(tiles) > 4 else 2)
     rows = (len(tiles) + cols - 1) // cols
     cw, ch = max(t.width for t in tiles), max(t.height for t in tiles) + head
     sheet = Image.new('RGB', (cw * cols, ch * rows), tuple(round(v * 255) for v in BG))

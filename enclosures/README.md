@@ -9,7 +9,9 @@ Board outlines, mounting holes, connectors and LEDs come from the manufacturers'
 ## What to print
 
 Each board folder in [`models/`](models/) has one STL per part and a ready plate for the
-Bambu Lab A1 (`*_plate_A1.3mf`, every part already in print orientation, no supports).
+Bambu Lab A1 (`*_plate_A1.3mf`, every part already in print orientation, no supports). The
+FRDM-IMX8MPLUS enclosure is too big for one plate, so it has one per print:
+`*_plate_A1_1_base`, `_2_frame`, `_3_panel` (panel + button pins) and `_4_raven`.
 
 | Part | File | Print orientation |
 |---|---|---|
@@ -17,7 +19,7 @@ Bambu Lab A1 (`*_plate_A1.3mf`, every part already in print orientation, no supp
 | 2. Frame (lid) | `*_2_frame.stl` | upside down |
 | 3. Panel | `*_3_panel.stl` | face on the bed (same texture as the frame) |
 | 4. Raven inlay *(optional)* | `*_4_raven.stl` | face up, any colour |
-| 5. Button caps (Nordic DKs) | `*_5_caps.stl` | cap on the bed |
+| 5. Button caps (Nordic DKs), button pins (FRDM-IMX8MPLUS) | `*_5_caps.stl` | cap / pin tip on the bed |
 | 6. Transport lid *(optional)* | `*_6_lid.stl` | top on the bed |
 
 Mixed plates in [`plates/`](plates/):
@@ -42,6 +44,7 @@ Mixed plates in [`plates/`](plates/):
 | nRF54L15 DK | 25 mm |
 | STM32F3DISCOVERY | 32 mm |
 | NUCLEO-F446RE, Power Profiler Kit II | 26 mm (same size, separate files) |
+| FRDM-IMX8MPLUS | 28 mm, no hex ring (own file) |
 
 An empty pocket also looks good: it leaves an embossed raven silhouette, so the inlay is optional.
 
@@ -83,6 +86,8 @@ glass-filled filaments with it, because it wears out quickly.
    To remove a cap, squeeze the two halves from under the panel.
 
    ![Gateway cap](../docs/img/gateway_cap_section.png)
+   **Pins (FRDM-IMX8MPLUS).** Before step 2, drop the three pins into their holes **from below**;
+   the cone collar stops them from coming out of the top, the switch stops them from falling.
 4. **Frame → base.** Press the lid onto the base; the detents on all four walls hold it.
    A thumbnail notch helps to open it again.
 5. **Raven (optional).** Dry-fit first, then glue (below).
@@ -116,6 +121,34 @@ It fits the frames you have already printed (their outer size has not changed), 
   need a firm push and hold the enclosure when lifted. Too loose or too tight → change `lid_interf`
   in `P` (±0.1 mm) and rebuild.
 
+## FRDM-IMX8MPLUS (Yocto board)
+
+![FRDM-IMX8MPLUS enclosure](models/imx8mp_frdm/FRDM-IMX8MPLUS_preview.png)
+
+Built from NXP's design files (95022 B1): STEP model for the connector faces and part heights,
+IPC-356 netlist and drill file for positions and holes, BOM for parts without a 3D model.
+`verify.py` checks the enclosure against envelopes of 50 parts (connectors, heatsink, headers,
+electrolytics, M.2 SSD, the Key-E card underneath), not just the PCB slab.
+
+- **Mounting:** per NXP's assembly drawing the board ships on four 11 mm M3 brass pillars. They
+  stand in shallow pockets on printed bosses; **4× M3×6 screws** from underneath go up into the
+  pillars (heads sit in counterbores). A board without pillars needs `screws` + `below` instead of
+  `standoffs` in `boards.py`.
+- **I/O wall (front, S):** USB-C (USB 3.0), USB-C debug UART, audio, HDMI, USB-A 3.0, 2× RJ45.
+  The USB-A and both RJ45 share one opening, so no thin strips. **Back (N):** USB-C PD power
+  (12–20 V, charger ≥ 45 W). **Right (E):** microSD with a fingertip recess for push-push.
+- **Panel:** grille over the heatsink with holes for a **40 mm 5 V fan** (32 mm spacing, M3 screws;
+  plug it into J29, 2-pin 2.0 mm), slots over the M.2 2280 SSD, windows for the GPIO + CAN headers,
+  the boot DIP switch and the power slider, a hole for the RGB LED, and pins for ON/OFF, RESET and
+  USER (5.4 mm apart, too close for caps).
+- **Air:** in through slots in the right and back walls and the I/O openings, out through the panel;
+  floor slots under the M.2 Key-E card. Flat cables from the vertical MIPI CSI/DSI connectors leave
+  through three slots in the left wall.
+- **Transport lid:** the skirt has a notch over the RJ45s (they reach almost to the panel).
+- **Print:** four plates. The base is 126 × 136 × 23 mm and the panel 120 × 130 mm: let the plate
+  cool before taking the panel off, so it stays flat. The pins are thin and tall: print them with
+  the caps or next to the panel, brim on.
+
 ## Feet
 
 Four hexagonal recesses under every base, 9.1 mm across flats and 0.8 mm deep: stick-on
@@ -132,6 +165,7 @@ enclosure in place when cables are plugged in.
 | Raven ↔ pocket | 0.15 mm (pocket) + 0.2 mm (narrower raven base) per side |
 | Button cap shaft ↔ hole | 5.0 mm in 5.6 mm, barb 0.2 mm |
 | Transport lid ↔ frame | 0.3 mm per side, crush ribs 0.2 mm interference |
+| Button pin ↔ hole (FRDM-IMX8MPLUS) | 3.4 mm in 4.0 mm, collar 4.8 mm 0.4 mm under the panel |
 
 All parameters are in the `P` dictionary at the top of [`generator/enclosure.py`](generator/enclosure.py).
 
@@ -159,6 +193,8 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 2. Add an entry to [`generator/boards.py`](generator/boards.py): PCB outline, `below`/`above`
    clearances, mounting holes, ports, windows, tabs, buttons, raven position. The docstring at the top
    lists every key.
+   For boards with a STEP model, also list component envelopes under `parts` (connector faces
+   that stick out past the PCB edge as separate boxes), so `verify.py` checks against them.
 3. `python overlay.py <board>` draws the enclosure features over the board's silkscreen. Check that
    windows, ports and tabs land where they should.
 4. `python build_all.py <board> && python verify.py`, then print the panel first: it's the fastest
@@ -181,5 +217,6 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 | v12 | Power Profiler Kit II (PCA63100): every connector through the walls (2× micro USB, power slider, logic port P2, DUT P1, P3), LED windows, a vent grille over the 1 A LDO / buck-boost / MOSFETs and over the PCB cut-out, floor slots under it (chimney). Generator: `floor_vents`, `label_at`, `pilot_d` |
 | v13 | Transport lids for all six enclosures: friction fit with crush ribs, rest on the bezel, engraved raven outline and board name. Fit every frame already printed. Fit-test rim plate. `verify.py` checks that every rib grips and the skirt stays above the ports |
 | v14 | Plates: `nrf54_ppk2` (both newer enclosures complete), `ravens_nrf54_ppk2`. Feet documented (Ø8 mm pads) |
+| v15 | NXP FRDM-IMX8MPLUS (Yocto target): stands on its own pillars, I/O wall, 40 mm fan grille, pin buttons, notched transport lid, one plate per print. Generator: `standoffs`, `vents`, `parts` (component envelopes in `verify.py`), port `recess`, pin buttons, `feet`, `lid_notch`, multi-plate output; `lids_all` plate |
 
 ![STM panels with ribs](../docs/img/stm_panels_ribs.png)

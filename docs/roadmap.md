@@ -22,6 +22,8 @@
 - [ ] SWD wires on the dongle's pads + a probe that follows target voltage
 - [ ] Reprint `stm_petg_reprint_A1.3mf` in PLA, same colour as the rest
 - [ ] Print `nrf54_ppk2_A1.3mf` (PLA) + `ravens_nrf54_ppk2_A1.3mf` (silver), Ø8 mm feet
+- [x] v15: FRDM-IMX8MPLUS enclosure (from NXP's STEP, Gerber, IPC-356 and BOM)
+- [ ] When the board arrives: check the 11 mm pillars, then print the four FRDM-IMX8MPLUS plates
 
 ## Phase 1: HIL controller
 
@@ -43,7 +45,8 @@
 
 ## Phase 3: Yocto
 
-- [ ] Choose the Yocto target board (RPi 5 / CM5 first; maybe an i.MX or STM32MP1 board later)
+- [x] Choose the Yocto target board: NXP FRDM-IMX8MPLUS (ordered); the RPi 5 config stays as a second target
+- [ ] kas config for the FRDM-IMX8MPLUS (meta-freescale / NXP BSP layers), `uuu` or SD mux for flashing
 - [ ] Build host (or WSL2 to start) with persistent `DL_DIR` / `SSTATE_DIR`
 - [ ] `kas build yocto/kas/rpi5.yml` → `raven-image` boots, serial console shows the banner
 - [ ] Self-hosted runner `yocto`, `yocto.yml` manual → nightly
@@ -52,7 +55,7 @@
 
 ## Phase 4: nice to have
 
-- [ ] Enclosure for the RPi 5 and the Yocto board in the same raven style
+- [ ] Enclosure for the RPi 5 in the same raven style (the Yocto board has one: v15)
 - [ ] 10" mini rack: printed trays with pockets shaped like each enclosure (no reprint needed)
 - [ ] Gridfinity bins with the same pockets, for a transport case
 - [ ] Current measurement (nRF PPK2) in HIL tests

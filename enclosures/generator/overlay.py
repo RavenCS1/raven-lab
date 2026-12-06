@@ -21,6 +21,8 @@ SRC = {
     'nrf54l15dk': ([f'{HW}/nrf54l15-dk/**/Production files/GERBER/400708.{e}' for e in ('GM1', 'GTP', 'GTO')], (0, 0)),
     'ppk2': ([f'{HW}/ppk2/**/Production files/GERBER/400491.{e}' for e in ('GM1', 'GTP', 'GTO')], (0, 0)),
     'nucleo_f446re': ([f'{HW}/st/mb1136_manufacturing/MB1136C/Gerber/{e}.gbr' for e in ('top_layer', 'top_paste_mask', 'top_silkscreen')], (10.85, 5.03)),
+    # NXP design files: FRDM-IMX8MPLUS-DESIGNFILES/Layout/GRB-95022_B1.zip unpacked next to it (Allegro .art)
+    'imx8mp_frdm': ([f'{HW}/frdm-imx8mplus/**/GRB-95022_B1/{e}.art' for e in ('L1_PS', 'psp', 'pss')], (-20.94, -4.93)),
 }
 COLS = ['#222222', '#c89a3a', '#2a64b8']
 
@@ -32,7 +34,7 @@ def background(key, pad=4.0, px_per_mm=12):
     for f, col in zip(files, COLS):
         f = glob.glob(f, recursive=True)[0]
         g = GerberFile.open(f)
-        svg = str(g.to_svg(fg=col if 'GTL' not in f and 'top_layer' not in f else '#e6dcc0', bg='none', force_bounds=(b0, b1)))
+        svg = str(g.to_svg(fg=col if 'GTL' not in f and 'top_layer' not in f and 'L1_PS' not in f else '#e6dcc0', bg='none', force_bounds=(b0, b1)))
         png = cairosvg.svg2png(bytestring=svg.encode(), output_width=int((b1[0] - b0[0]) * px_per_mm))
         im = Image.open(io.BytesIO(png)).convert('RGBA')
         if out is None: out = Image.new('RGBA', im.size, (255, 255, 255, 255))

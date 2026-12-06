@@ -108,7 +108,11 @@ class Box:
         self.outer = self.cav.offset(p['wall'], JoinType.Miter)
         self.skirt_in = self.cav.offset(p['wall'] / 2 + p['jclr'], JoinType.Miter)
         self.Lo, self.Wo = L + 2 * o, W + 2 * o
-        self.z_pcb = p['floor'] + b['below']
+        so = b.get('standoffs')
+        # board on its own brass pillars: they stand on printed bosses, so 'below' follows from them
+        self.below = so['boss_h'] - so['pocket'] + so['length'] if so else b['below']
+        self.btn = dict(P, **b.get('btn', {}))              # button dims, per-board overrides
+        self.z_pcb = p['floor'] + self.below
         self.z_top = self.z_pcb + p['pcb_t']
         self.z_s = self.z_top + p['split']
         self.z_lid = self.z_top + b['above'] + p['panel_t'] + p['bezel']        # top of lid (bezel top)
@@ -153,7 +157,21 @@ class Box:
             y = -1.0 if side == 'S' else self.Wo - t + 1.0
             x0 = self.off + pos - w / 2
             cs = rect(x0, y, x0 + w, y + t)
-        return prism(cs, z0, z1)
+        cut = prism(cs, z0, z1)
+        if port.get('recess'):
+            # wider, shallow pocket on the outside of the wall: (w, z0, z1, depth)
+            rw, rz0, rz1, d = port['recess']
+            if side in 'WE':
+                x = -1.0 if side == 'W' else self.Lo - d
+                cs2 = rect(x, self.off + pos - rw / 2, x + d + 1.0, self.off + pos + rw / 2)
+            else:
+                y = -1.0 if side == 'S' else self.Wo - d
+                cs2 = rect(self.off + pos - rw / 2, y, self.off + pos + rw / 2, y + d + 1.0)
+            r0 = self.z_top + rz0
+            r1 = z_hi if z_hi is not None else self.z_top + rz1
+            if r1 > r0:
+                cut = cut + prism(cs2, r0, r1)
+        return cut
 
     # ------------------------------------------------ base
     def base(self):
@@ -168,6 +186,18 @@ class Box:
             posts.append(prism(hexagon(gx, gy, b.get('post_r', 3.0), math.pi / 6), p['floor'] - 0.01, self.z_pcb))
         if posts:
             body = body + Manifold.batch_boolean(posts, m3.OpType.Add)
+        # bosses for the board's own pillars: shallow locating pocket on top, M3 clearance hole and a
+        # counterbore from below for the screw head (screw goes up into the pillar)
+        so = b.get('standoffs')
+        sbores = []
+        if so:
+            for (x, y) in so['at']:
+                gx, gy = self.g(x, y)
+                body = body + prism(hexagon(gx, gy, so.get('boss_r', 4.6), math.pi / 6), p['floor'] - 0.01, p['floor'] + so['boss_h'])
+                top = p['floor'] + so['boss_h']
+                sbores += [prism(CrossSection.circle(so.get('pocket_d', 6.8) / 2, 36).translate([gx, gy]), top - so['pocket'], top + 1),
+                           prism(CrossSection.circle(so.get('hole_d', 3.4) / 2, 24).translate([gx, gy]), -1, top),
+                           prism(CrossSection.circle(so.get('head_d', 6.4) / 2, 36).translate([gx, gy]), -1, so.get('head_h', 2.6))]
         # screw posts under the PCB mounting holes (pilot hole for M3 self-tapping / M2.5)
         pilots = []
         for (x, y) in b.get('screws', []):
@@ -180,7 +210,11 @@ class Box:
             body = body + prism(CrossSection.circle(d / 2 - 0.15, 24).translate([gx, gy]), self.z_pcb - 0.01, self.z_top + 1.2)
             body = body + prism(CrossSection.circle(d / 2 + 1.6, 6).translate([gx, gy]), p['floor'] - 0.01, self.z_pcb)
         # ports (open to the top so the board drops in)
-        cuts = [self.port_cut(pt, self.z_s + 1) for pt in b['ports']] + pilots
+        cuts = [self.port_cut(pt, self.z_s + 1) for pt in b['ports']] + pilots + sbores
+        # wall vents that reach below the base/frame split
+        for vt in b.get('vents', []):
+            if self.z_top + vt['z0'] < self.z_s:
+                cuts.append(self.port_cut(dict(vt, z1=min(vt['z1'], self.z_s - self.z_top + 1)), None))
         # pin-header / bottom-part relief pockets in the floor
         for (x0, y0, x1, y1, d) in b.get('floor_pockets', []):
             gx0, gy0 = self.g(x0, y0); gx1, gy1 = self.g(x1, y1)
@@ -192,7 +226,10 @@ class Box:
             cuts.append(prism(oct_rect(gx0, gy0, gx1, gy1, 1.2), -1, p['floor'] + 1))
         # rubber feet recesses
         fi = 9.0
-        for fx, fy in [(fi, fi), (self.Lo - fi, fi), (fi, self.Wo - fi), (self.Lo - fi, self.Wo - fi)]:
+        feet = [(fi, fi), (self.Lo - fi, fi), (fi, self.Wo - fi), (self.Lo - fi, self.Wo - fi)]
+        if b.get('feet'):
+            feet = [self.g(x, y) for (x, y) in b['feet']]   # board coords (clear of counterbores)
+        for fx, fy in feet:
             cuts.append(prism(CrossSection.circle(p['foot_d'] / 2, 6).translate([fx, fy]), -1, p['foot_depth']))
         # engraved label under the floor (readable when flipped)
         if b.get('label'):
@@ -244,6 +281,7 @@ class Box:
         # also accept bases printed from v1-v3 (small bumps at 30% / 70% of the long walls)
         grooves += [self.rod(x, y, z_d, ax, 0.6, 16) for (x, y, ax, sg) in self.long_wall_points(self.mid)]
         cuts = grooves + [self.port_cut(pt, None) for pt in b['ports'] if self.z_top + pt['z1'] > z_r]
+        cuts += [self.port_cut(vt, None) for vt in b.get('vents', []) if self.z_top + vt['z1'] > z_r]
         # snap ridges holding the panel (small overhang, prints fine upside-down)
         return (body - Manifold.batch_boolean(cuts, m3.OpType.Add)), self.panel_snaps()
 
@@ -398,7 +436,7 @@ class Box:
                                              prism(oct_rect(gx0 - ch, gy0 - ch, gx1 + ch, gy1 + ch, 1.2 + ch * 0.4), self.z_face + 0.01, self.z_face + 0.02)]) + lo)
         for bt in b.get('buttons', []):
             gx, gy = self.g(bt[0] + bt[2], bt[1] + bt[3])
-            cuts.append(prism(CrossSection.circle(P['btn_hole'] / 2, 32).translate([gx, gy]), self.z_pan - 1, self.z_face + 1))
+            cuts.append(prism(CrossSection.circle(self.btn['btn_hole'] / 2, 32).translate([gx, gy]), self.z_pan - 1, self.z_face + 1))
         for (x, y, d) in b.get('holes', []):
             gx, gy = self.g(x, y)
             cuts.append(prism(CrossSection.circle(d / 2, 6).translate([gx, gy]), self.z_pan - 1, self.z_face + 1))
@@ -424,6 +462,8 @@ class Box:
         """Button caps: hex cap floating 0.8 mm above the panel, shaft resting on the tactile switch."""
         p, b = P, self.b
         out = []
+        if self.btn.get('style') == 'pin':
+            return self.pins()
         for bt in b.get('buttons', []):
             x, y, dx, dy = bt[:4]
             bh = bt[4] if len(bt) > 4 else 2.5
@@ -462,6 +502,25 @@ class Box:
                 s_bot = zl - 9.0
             slot = Manifold.cube([P['btn_slot'], 2 * rb + 2, s_top - s_bot]).translate([gx - P['btn_slot'] / 2, gy - rb - 1, s_bot])
             out.append(part + barb - slot)
+        return out
+
+    def pins(self):
+        """Pin buttons for tightly spaced switches (no room for caps): a rod resting on the switch,
+        standing 'proud' mm above the panel face. A cone collar under the panel keeps it from
+        coming out of the top; it goes in from below before the panel is fitted. Printed top down,
+        the collar's cone is a 45° overhang."""
+        out, B = [], self.btn
+        for bt in self.b.get('buttons', []):
+            x, y = bt[0] + bt[2], bt[1] + bt[3]
+            bh = bt[4] if len(bt) > 4 else 2.5
+            gx, gy = self.g(x, y)
+            z_btn, z_top = self.z_top + bh, self.z_face + B['proud']
+            r, rf = B['btn_shaft'] / 2, B['flange'] / 2
+            zc = self.z_pan - B['pin_gap']                      # top of the collar cone
+            rod = chamfered(CrossSection.circle(r, 32).translate([gx, gy]), z_btn, z_top, top=0.4)
+            cone = Manifold.cylinder(rf - r, rf, r, 32).translate([gx, gy, zc - (rf - r)])
+            collar = Manifold.cylinder(0.6, rf, rf, 32).translate([gx, gy, zc - (rf - r) - 0.6])
+            out.append(rod + cone + collar)
         return out
 
     def clips(self):
@@ -505,12 +564,14 @@ class Box:
         the ceiling clears the raven and the button caps by lid_head."""
         p, b = P, self.b
         z_r = self.z_s - p['rabbet']
-        port_top = max([self.z_top + pt['z1'] for pt in b['ports']] + [z_r])
+        # lid_notch: tall cut-outs (RJ45) get a notch in the skirt instead of making the whole skirt short
+        tall = [pt for pt in b['ports'] if b.get('lid_notch') and self.z_lid - (self.z_top + pt['z1']) - 0.6 < p['lid_skirt']]
+        port_top = max([self.z_top + pt['z1'] for pt in b['ports'] + b.get('vents', []) if pt not in tall] + [z_r])
         depth = min(p['lid_skirt'], self.z_lid - port_top - 0.6, self.z_lid - z_r - 0.6)
         tops = [self.raven().bounding_box()[5]] + [c.bounding_box()[5] for c in self.plungers()]
         z_ceil = max(tops) + p['lid_head']
         lin = self.outer.offset(p['lid_clr'], JoinType.Miter)
-        return dict(z_bot=self.z_lid - depth, z_ceil=z_ceil, z_top=z_ceil + p['lid_top'], lin=lin,
+        return dict(z_bot=self.z_lid - depth, z_ceil=z_ceil, z_top=z_ceil + p['lid_top'], lin=lin, notch=tall,
                     lout=lin.offset(p['lid_wall'], JoinType.Miter),
                     recess=self.cav.offset(-p['bez_lip'] + 0.6, JoinType.Miter))   # rests on 2.2 mm of bezel
 
@@ -526,6 +587,8 @@ class Box:
             span = hi - lo
             for f in ((0.2, 0.5, 0.8) if span > 100 else (0.25, 0.75) if span > 50 else (0.5,)):
                 c = lo + span * f
+                if any(pt['side'] == side and abs(c - self.off - pt['pos']) < pt['w'] / 2 + 3.0 for pt in G.get('notch', [])):
+                    continue           # no rib in a notch
 
                 def tri(pr):           # CCW, base 0.05 mm inside the skirt wall
                     pts = {'S': [(c - h, y0 - 0.05), (c + h, y0 - 0.05), (c, y0 + pr)],
@@ -577,6 +640,10 @@ class Box:
                 prism(G['recess'], self.z_lid - 0.01, G['z_ceil']),
                 Manifold.batch_hull([prism(G['lin'].offset(0.5, JoinType.Miter), G['z_bot'] - 0.01, G['z_bot']),
                                      prism(G['lin'], G['z_bot'] + 0.5, G['z_bot'] + 0.51)])]   # lead-in
+        for pt in G['notch']:          # skirt notch over a tall cut-out (1 mm wider, 0.6 mm above it)
+            cuts.append(self.port_cut(dict(pt, w=pt['w'] + 2.0, z0=G['z_bot'] - 1 - self.z_top, z1=pt['z1'] + 0.6), None)
+                        + self.port_cut(dict(pt, w=pt['w'] + 2.0, z0=G['z_bot'] - 1 - self.z_top, z1=pt['z1'] + 0.6), None).translate(
+                            {'S': [0, -3, 0], 'N': [0, 3, 0], 'W': [-3, 0, 0], 'E': [3, 0, 0]}[pt['side']]))
         if fit_ring:
             cuts.append(prism(G['recess'], self.z_lid - 1, G['z_top'] + 1))
         else:
@@ -590,10 +657,25 @@ class Box:
         body = body - Manifold.batch_boolean(cuts, m3.OpType.Add)
         return body, self.lid_ribs(G)
 
-    def pcb_dummy(self):
+    def pcb_dummy(self, parts=True):
+        """PCB slab, plus (for boards that list them) component envelopes and the board's pillars,
+        so verify.py checks the enclosure against the real connectors and tall parts."""
         L, W = self.b['pcb']
         gx, gy = self.g(0, 0)
-        return Manifold.cube([L, W, P['pcb_t']]).translate([gx, gy, self.z_pcb])
+        out = Manifold.cube([L, W, P['pcb_t']]).translate([gx, gy, self.z_pcb])
+        if not parts:
+            return out
+        boxes = []
+        for (x0, y0, z0, x1, y1, z1, *_) in self.b.get('parts', []):
+            gx0, gy0 = self.g(x0, y0)
+            boxes.append(Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([gx0, gy0, self.z_top + z0]))
+        so = self.b.get('standoffs')
+        if so:
+            for (x, y) in so['at']:
+                cx, cy = self.g(x, y)
+                boxes.append(prism(hexagon(cx, cy, so['hex'] / math.sqrt(3), 0), self.z_pcb - so['length'], self.z_pcb))
+                boxes.append(prism(CrossSection.circle(so.get('top_head_d', 5.6) / 2, 24).translate([cx, cy]), self.z_top, self.z_top + so.get('top_head_h', 2.4)))
+        return Manifold.batch_boolean([out] + boxes, m3.OpType.Add) if boxes else out
 
 
 # ---------------------------------------------------------------- export

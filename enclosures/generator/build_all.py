@@ -95,9 +95,24 @@ def build(key, b, previews=True, out_root=DEFAULT_OUT):
         total_w = max(t[0] + E.Manifold.batch_boolean([m for _, m in pl], E.m3.OpType.Add).bounding_box()[3] for _, pl, t in objs)
         total_h = y + row_h
     report['plate_fits_A1'] = bool(total_h <= plate and total_w <= plate)
-    ox, oy = (256 - total_w) / 2, (256 - total_h) / 2
-    objs = [(n, p, (tx + ox, ty + oy)) for n, p, (tx, ty) in objs]
-    E.write_3mf(objs, f'{out}/{stem}_plate_A1.3mf')
+    if report['plate_fits_A1']:
+        ox, oy = (256 - total_w) / 2, (256 - total_h) / 2
+        objs = [(n, p, (tx + ox, ty + oy)) for n, p, (tx, ty) in objs]
+        E.write_3mf(objs, f'{out}/{stem}_plate_A1.3mf')
+    else:
+        # big board: one plate per print (base / frame / panel + caps / raven in its own colour), each centred
+        groups = [('1_base', parts[:1]), ('2_frame', parts[1:2]), ('3_panel', parts[2:3] + parts[4:]), ('4_raven', parts[3:4])]
+        report['plates_A1'] = []
+        for tag, grp in groups:
+            objs, x, row_h = [], 0.0, 0.0
+            for name, pl in grp:
+                bb = E.Manifold.batch_boolean([m for _, m in pl], E.m3.OpType.Add).bounding_box()
+                objs.append((name, pl, (x, 0.0))); x += bb[3] + gap; row_h = max(row_h, bb[4])
+            tw = x - gap
+            assert tw <= plate and row_h <= plate, (key, tag, tw, row_h)
+            ox, oy = (256 - tw) / 2, (256 - row_h) / 2
+            E.write_3mf([(n, p, (tx + ox, ty + oy)) for n, p, (tx, ty) in objs], f'{out}/{stem}_plate_A1_{tag}.3mf')
+            report['plates_A1'].append(f'{stem}_plate_A1_{tag}.3mf')
     if previews:
         import render as R                               # needs OpenGL (OSMesa/EGL)
         R.render([(base, DARK, 0.75), (bx.pcb_dummy(), PCB), (frame, DARK, 0.75), (panel, PAN, 0.7), (raven, GOLD, 0.35, 0.7)] + [(pm, PAN, 0.6) for pm in plung],

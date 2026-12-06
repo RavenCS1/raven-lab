@@ -42,7 +42,7 @@ def lid_checks(k, bx, lid, ribs, frame):
     if (lid.translate([0, 0, -0.05]) ^ frame).volume() < 1.0:
         bad.append(f'{k}: lid does not rest on the bezel')
     G = bx.lid_geometry()
-    top = max(bx.z_top + pt['z1'] for pt in bx.b['ports'])
+    top = max([bx.z_top + pt['z1'] for pt in bx.b['ports'] + bx.b.get('vents', []) if pt not in G['notch']] + [0])
     if G['z_bot'] < top + 0.5:
         bad.append(f'{k}: lid skirt reaches a port cut-out ({G["z_bot"]:.2f} < {top:.2f} + 0.5)')
     return bad
