@@ -11,6 +11,7 @@ lid_fit_test_A1.3mf         nRF52840 DK lid rim without the top: print first to 
 lids_all_A1.3mf             all six transport lids on one plate
 nrf54_ppk2_A1.3mf           nRF54L15 DK + PPK II enclosures complete (base, frame, panel, caps)
 ravens_nrf54_ppk2_A1.3mf    the nRF54L15 and PPK II ravens
+ravens_new_A1.3mf           ravens for nRF54L15 DK, PPK II and FRDM-IMX8MPLUS (one contrasting colour)
 """
 import os, argparse
 import enclosure as E
@@ -171,11 +172,18 @@ def ravens_nrf54_ppk2(out):
                                                [('raven PPK II (26 mm)', 'raven', E.print_orient(E.Box(BOARDS['ppk2']).raven()))]])
 
 
+def ravens_new(out):
+    """The three ravens the newest enclosures need, side by side (one print in a contrasting colour)."""
+    cols = [[(f'raven {name} ({w} mm)', 'raven', E.print_orient(E.Box(BOARDS[k]).raven()))]
+            for k, name, w in (('nrf54l15dk', 'nRF54L15 DK', 25), ('ppk2', 'PPK II', 26), ('imx8mp_frdm', 'FRDM-IMX8MPLUS', 28))]
+    _columns(out, 'ravens_new_A1.3mf', cols)
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='Build the mixed print plates.')
     ap.add_argument('--out', default=DEFAULT_OUT)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lids_all, lid_fit_test, nrf54_ppk2, ravens_nrf54_ppk2):
+    for fn in (ravens, nrf5340_caps, stm_petg_reprint, lids, lids_all, lid_fit_test, nrf54_ppk2, ravens_nrf54_ppk2, ravens_new):
         fn(a.out)
         print('ok', fn.__name__)

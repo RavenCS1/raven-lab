@@ -35,6 +35,7 @@ Mixed plates in [`plates/`](plates/):
 | `lid_fit_test_A1.3mf` | nRF52840 DK lid rim without the top, to check the grip before printing the lids |
 | `nrf54_ppk2_A1.3mf` | nRF54L15 DK + PPK II enclosures complete (base, frame, panel, caps) |
 | `ravens_nrf54_ppk2_A1.3mf` | the nRF54L15 and PPK II ravens |
+| `ravens_new_A1.3mf` | ravens for the nRF54L15 DK, PPK II and FRDM-IMX8MPLUS (one colour, e.g. gold) |
 
 **Each enclosure has its own raven size.** Ravens from one enclosure won't fit another.
 
