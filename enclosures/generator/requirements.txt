@@ -1,5 +1,5 @@
 # Core: geometry + STL/3MF export (enough for `build_all.py --no-render` and `plates.py`)
-manifold3d>=3.5
+manifold3d>=3.5,<4   # 4.0 dropped FillRule and changed the API; the committed models come from 3.5
 numpy>=2.0
 shapely>=2.0
 triangle>=20250106
