@@ -49,7 +49,7 @@ P = dict(
     lid_head=1.0,    # headroom over the raven and the button caps
     lid_engrave=0.5,
     lid_line=1.3,    # width of the engraved raven outline (was 0.9: too thin to read on textured PEI)
-    lid_raven='plain',     # lid engraving: 'plain' (smooth raven, sunk) | 'plain_line' | 'outline' | 'fill' | 'fill_simple'
+    lid_raven='plain_line',  # lid engraving: 'plain_line' (smooth raven, 1.3 mm line) | 'plain' (sunk) | 'outline' | 'fill' | 'fill_simple'
 )
 
 
