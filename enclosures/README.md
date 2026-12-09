@@ -116,7 +116,9 @@ It fits the frames you have already printed (their outer size has not changed), 
   (1 mm headroom). The caps aren't pressed during transport.
 - **Ports:** the skirt ends 0.6 mm above the highest connector cut-out (5–8 mm deep), so it never
   catches on a connector.
-- **Top:** engraved raven outline (over the real raven) and the board name.
+- **Top:** a smooth raven without the branch and the legs (over the real raven, sunk 0.5 mm like
+  the letters, eye left standing) and the board name. `P['lid_raven']` picks another style:
+  `plain_line` (the same raven as a 1.3 mm line), `outline`, `fill`, `fill_simple` (the panel raven).
 - **Print** top down, no supports, PETG preferred (the ribs give a little instead of cracking).
 - **Fit test first:** `plates/lid_fit_test_A1.3mf` is the nRF52840 DK lid without its top. It should
   need a firm push and hold the enclosure when lifted. Too loose or too tight → change `lid_interf`
@@ -219,5 +221,6 @@ PNG previews need `pip install -r requirements-render.txt` (and `libosmesa6` +
 | v13 | Transport lids for all six enclosures: friction fit with crush ribs, rest on the bezel, engraved raven outline and board name. Fit every frame already printed. Fit-test rim plate. `verify.py` checks that every rib grips and the skirt stays above the ports |
 | v14 | Plates: `nrf54_ppk2` (both newer enclosures complete), `ravens_nrf54_ppk2`. Feet documented (Ø8 mm pads) |
 | v15 | NXP FRDM-IMX8MPLUS (Yocto target): stands on its own pillars, I/O wall, 40 mm fan grille, pin buttons, notched transport lid, one plate per print. Generator: `standoffs`, `vents`, `parts` (component envelopes in `verify.py`), port `recess`, pin buttons, `feet`, `lid_notch`, multi-plate output; `lids_all` plate |
+| v16 | Transport lids: the engraved raven is now a smooth silhouette without the branch and the legs, sunk like the letters (the thin outline of the panel raven came out patchy on textured PEI). Other styles in `P['lid_raven']`. Only the lid files change |
 
 ![STM panels with ribs](../docs/img/stm_panels_ribs.png)

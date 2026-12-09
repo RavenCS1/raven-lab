@@ -48,6 +48,8 @@ P = dict(
     lid_skirt=8.0,   # max skirt depth; stops 0.6 mm above the highest port cut-out
     lid_head=1.0,    # headroom over the raven and the button caps
     lid_engrave=0.5,
+    lid_line=1.3,    # width of the engraved raven outline (was 0.9: too thin to read on textured PEI)
+    lid_raven='plain',     # lid engraving: 'plain' (smooth raven, sunk) | 'plain_line' | 'outline' | 'fill' | 'fill_simple'
 )
 
 
@@ -66,6 +68,47 @@ def rect(x0, y0, x1, y1):
 def hexagon(cx, cy, r, rot=0.0):
     pts = [(cx + r * math.cos(rot + k * math.pi / 3), cy + r * math.sin(rot + k * math.pi / 3)) for k in range(6)]
     return CrossSection([np.array(pts)])
+
+
+def catmull(pts, n=12, alpha=0.5):
+    """Centripetal Catmull-Rom curve through pts (open; first and last point are kept)."""
+    Q = np.asarray(pts, float)
+    Q = np.vstack([2 * Q[0] - Q[1], Q, 2 * Q[-1] - Q[-2]])
+    out = []
+    for i in range(1, len(Q) - 2):
+        p0, p1, p2, p3 = Q[i - 1:i + 3]
+        t1 = np.linalg.norm(p1 - p0) ** alpha
+        t2 = t1 + np.linalg.norm(p2 - p1) ** alpha
+        t3 = t2 + np.linalg.norm(p3 - p2) ** alpha
+        for t in np.linspace(t1, t2, n, endpoint=False):
+            a1 = (t1 - t) / t1 * p0 + t / t1 * p1
+            a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2
+            a3 = (t3 - t) / (t3 - t2) * p2 + (t - t2) / (t3 - t2) * p3
+            b1 = (t2 - t) / t2 * a1 + t / t2 * a2
+            b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3
+            out.append((t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2)
+    out.append(Q[-2])
+    return np.array(out)
+
+
+# Smooth raven for the lid engraving: no branch, no legs, pointed beak and tail.
+# mm for a 26 mm wide 'perched' footprint, origin at its bounding-box corner (scaled per board).
+# Back: beak tip -> head -> tail tip; belly: tail tip -> under the beak -> beak tip.
+RAVEN_PLAIN_BACK = [(0, 15.78), (2.6, 17.35), (5.4, 18.9), (7.3, 19.95), (9.0, 20.3), (10.9, 19.85),
+                    (12.6, 18.6), (14.6, 17.3), (17.2, 16.0), (19.5, 14.2), (21.3, 12.1), (22.9, 9.7),
+                    (24.3, 7.0), (25.3, 4.6), (26.0, 2.2)]
+RAVEN_PLAIN_BELLY = [(26.0, 2.2), (23.6, 3.0), (21.0, 3.0), (18.0, 2.6), (15.2, 3.1), (12.8, 4.6),
+                     (10.6, 6.9), (8.9, 9.3), (7.5, 11.6), (6.3, 13.5), (4.4, 14.7), (2.2, 15.2), (0, 15.78)]
+
+
+def fill_holes(cs):
+    """Outer contours only (drops holes)."""
+    polys = [np.asarray(pl) for pl in cs.to_polygons()]
+
+    def area(pl):
+        return 0.5 * float(np.dot(pl[:, 0], np.roll(pl[:, 1], -1)) - np.dot(pl[:, 1], np.roll(pl[:, 0], -1)))
+    outer = [pl for pl in polys if area(pl) > 0]
+    return CrossSection(outer, m3.FillRule.Positive) if outer else cs
 
 
 def prism(cs, z0, z1):
@@ -627,10 +670,58 @@ class Box:
                         return text_cs(txt, size, cx, cy, 'center')
         return None
 
+    def lid_raven(self, mode=None):
+        """What gets engraved on the lid over the raven (2D, assembled coordinates).
+        mode (default P['lid_raven']):
+        outline     – lid_line wide line around the smoothed panel raven, eye as a dot
+        fill        – the whole silhouette sunk like the letters of the label, eye left standing
+        fill_simple – same, legs and branch merged into one shape (fewer tiny details to print)
+        plain       – smooth raven (RAVEN_PLAIN_*: no branch, no legs) sunk like the letters, eye standing
+        plain_line  – outline (lid_line wide) of that smooth raven, eye as a dot"""
+        mode = mode or P['lid_raven']
+        raw = self.raven_footprint()
+        rnd = dict(join_type=JoinType.Round, circular_segments=16)
+
+        def close(cs, r):
+            return cs.offset(r, **rnd).offset(-r, **rnd)
+        holes = []
+        for pl in raw.to_polygons():
+            pl = np.asarray(pl)
+            a2 = float(np.dot(pl[:, 0], np.roll(pl[:, 1], -1)) - np.dot(pl[:, 1], np.roll(pl[:, 0], -1)))
+            if a2 < 0 and abs(a2) / 2 < 6.0:
+                holes.append(CrossSection([pl[::-1]]))
+        eye = max(holes, key=lambda h: h.bounds()[3]) if holes else None      # the highest small hole
+        if mode in ('plain', 'plain_line'):
+            x0, y0, x1, y1 = fill_holes(raw).bounds()
+            k = (x1 - x0) / 26.0
+            ring = np.vstack([catmull(RAVEN_PLAIN_BACK)[:-1], catmull(RAVEN_PLAIN_BELLY)[:-1]])
+            body = CrossSection([ring[::-1] * k + [x0, y0]])        # clockwise as listed -> reverse
+            eye = CrossSection.circle(0.3 * k, 16).translate([x0 + 7.7 * k, y0 + 17.99 * k])
+            dy = (y0 + y1) / 2 - (body.bounds()[1] + body.bounds()[3]) / 2   # centred where the raven was
+            body, eye = body.translate([0, dy]), eye.translate([0, dy])
+            if mode == 'plain':
+                out = body - eye.offset(0.25, join_type=JoinType.Round, circular_segments=12)
+            else:
+                h = P['lid_line'] / 2
+                out = body.offset(h, **rnd) - body.offset(-h, **rnd) + eye.offset(0.2, join_type=JoinType.Round, circular_segments=12)
+            return out.simplify(0.02)
+        if mode == 'outline':
+            fp = close(raw, 0.6)
+            h = P['lid_line'] / 2
+            out = fp.offset(h, **rnd) - fp.offset(-h, **rnd)
+            for hl in holes:
+                out = out + hl.offset(0.2, join_type=JoinType.Round, circular_segments=12)
+        else:
+            fp = close(raw, 0.6) if mode == 'fill' else close(raw, 1.2).offset(-0.5, **rnd).offset(0.5, **rnd)
+            out = fill_holes(fp)
+            if eye is not None:
+                out = out - eye.offset(0.25, join_type=JoinType.Round, circular_segments=12)
+        return out.simplify(0.02)
+
     def lid(self, fit_ring=False):
         """Friction lid for transport: skirt over the top of the frame, crush ribs for grip, flat
-        ring resting on the bezel, recess over the raven and caps. Top engraved with the raven
-        outline (same spot as the raven below) and the board name.
+        ring resting on the bezel, recess over the raven and caps. Top engraved with a raven
+        (style P['lid_raven'], same spot as the raven below) and the board name.
         fit_ring: same skirt and rim with the top cut away -> a quick print to check the grip.
         Returns (body, ribs) in assembled coordinates."""
         p = P
@@ -648,9 +739,7 @@ class Box:
             cuts.append(prism(G['recess'], self.z_lid - 1, G['z_top'] + 1))
         else:
             zt, d = G['z_top'], p['lid_engrave']
-            fp = self.raven_footprint()
-            outline = fp.offset(0.45, JoinType.Round, circular_segments=12) - fp.offset(-0.45, JoinType.Round, circular_segments=12)
-            cuts.append(prism(outline, zt - d, zt + 1))
+            cuts.append(prism(self.lid_raven(), zt - d, zt + 1))
             t = self.lid_label(G)
             if t is not None:
                 cuts.append(prism(t, zt - d, zt + 1))
