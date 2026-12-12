@@ -8,15 +8,15 @@
 # (69-probe-rs.rules, installed by the playbook); users must be in the plugdev group.
 
 # --- Nordic DKs: SEGGER J-Link OB virtual COM ports (interface 00 = first VCOM) ---
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF52840DK", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf52840dk-uart"
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF5340DK",  ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf5340dk-uart"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="001050234936",    ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf52840dk-uart"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="001050095122",    ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf5340dk-uart"
 # nRF54L15 DK: check which VCOM (interface 00 or 02) carries the Zephyr console
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1366", ATTRS{serial}=="TODO_NRF54L15DK", ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="raven/nrf54l15dk-uart"
 
 # --- ST boards: ST-LINK virtual COM port ---
-SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_NUCLEO_F446RE", SYMLINK+="raven/nucleo_f446re-uart"
-# F3 Discovery: only if its ST-LINK has a VCP; otherwise match the USB-UART adapter instead
-#SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="TODO_F3DISCOVERY", SYMLINK+="raven/f3discovery-uart"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="0665FF515086874967242021", SYMLINK+="raven/nucleo_f446re-uart"
+# F3 Discovery: this board's ST-LINK is a V2-1 with a VCP
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="066DFF515266555067012906", SYMLINK+="raven/f3discovery-uart"
 
 # --- nRF52840 Dongle: Zephyr's USB CDC ACM console (VID 2fe3, PID 0004) ---
 SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0004", ATTRS{serial}=="TODO_NRF52840DONGLE", SYMLINK+="raven/nrf52840dongle-uart"

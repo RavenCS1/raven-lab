@@ -10,7 +10,7 @@ the human one. Keep both in sync.
 | `nrf52840dk` | nRF52840 DK | PCA10056 | nRF52840 | J-Link OB (SWD + VCOM) | J2 (debugger), J3 (nRF USB) | ✅ |
 | `nrf5340dk_nrf7002ek` | nRF5340 DK + nRF7002 EK | PCA10095 | nRF5340 (app + net core) + nRF7002 | J-Link OB (SWD + VCOM) | J2, J3 | ✅ |
 | `nrf54l15dk` | nRF54L15 DK | PCA10156 v1.0.0 | nRF54L15 | J-Link OB (SWD + 2 VCOM) | J3 USB-C (debugger) | ✅ |
-| `f3discovery` | STM32F3DISCOVERY | MB1035 | STM32F303VCT6 | ST-LINK (SWD) | CN1 ST-LINK, CN2 USER | ✅ |
+| `f3discovery` | STM32F3DISCOVERY | MB1035 | STM32F303VCT6 | ST-LINK/V2-1 (SWD + VCP) | CN1 ST-LINK, CN2 USER | ✅ |
 | `nucleo_f446re` | NUCLEO-F446RE | MB1136 | STM32F446RET6 | ST-LINK/V2-1 (SWD + VCP) | CN1 | ✅ |
 | `nrf52840dongle` | nRF52840 Dongle | PCA10059 | nRF52840 | none: SWD pads on the underside + external probe | nRF USB (CDC ACM console) | – USB stick |
 | `imx8mp_frdm` | NXP FRDM-IMX8MPLUS (Yocto target) | 95022 B1 | i.MX 8M Plus: 4× Cortex-A53 + Cortex-M7, NPU | CH342F USB-UART (J19 USB-C), JTAG J20 | J2 USB-C PD power, J3 USB-C 3.0, J4 USB-A 3.0 | ✅ v15 |

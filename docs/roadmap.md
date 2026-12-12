@@ -30,7 +30,7 @@
 - [x] Raspberry Pi 5 8 GB: Raspberry Pi OS 64-bit (with desktop, so it doubles as a desk computer), SSH key, hostname `raven-hil-01`
 - [x] Ansible: `infra/ansible/playbooks/hil-node.yml` (first run on Debian trixie: probe-rs 0.32.0, openFPGALoader knows `tangnano20k`, user in `plugdev` + `dialout`)
 - [ ] USB hub with per-port power switching (check it against the uhubctl compatibility list; candidate: Waveshare PCIe to USB 3.2 Gen1 HAT+)
-- [ ] Fill in probe serials and UART paths in `hil/inventory.yaml` (`probe-rs list`, `ls /dev/serial/by-id`)
+- [ ] Fill in probe serials and UART paths in `hil/inventory.yaml` (`probe-rs list`, `ls /dev/serial/by-id`): nRF52840 DK, nRF5340 DK, F3DISCOVERY and NUCLEO-F446RE done; nRF54L15 DK, dongle and Tang Nano 20K left
 - [ ] udev rules → stable `/dev/raven/<board>-uart`
 - [ ] Manual check: `python hil/flash/flash.py <board> <elf>` for every board
 - [ ] GitHub self-hosted runner with labels `hil, arm64`

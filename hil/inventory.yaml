@@ -19,10 +19,10 @@ boards:
     flash:
       tool: probe-rs
       chip: nRF52840_xxAA
-      probe: "1366:TODO:TODO"   # SEGGER J-Link OB
+      probe: "1366:1061:001050234936"   # SEGGER J-Link OB (this DK: PID 1061, two VCOMs)
     fallback:
       tool: nrfutil             # x86 hosts only: nrfutil has no working Linux ARM64 build for nRF52
-      serial_number: "TODO"     # J-Link serial printed on the debugger sticker
+      serial_number: "001050234936"   # J-Link serial (also on the debugger sticker)
     uart: /dev/raven/nrf52840dk-uart
     baud: 115200
     hub_port: 1
@@ -34,10 +34,10 @@ boards:
     flash:
       tool: probe-rs
       chip: nRF5340_xxAA        # application core; the network core image needs its own step
-      probe: "1366:TODO:TODO"
+      probe: "1366:1061:001050095122"
     fallback:
       tool: nrfutil
-      serial_number: "TODO"
+      serial_number: "001050095122"
     uart: /dev/raven/nrf5340dk-uart  # J-Link OB exposes 2 VCOMs: interface 00 = app core console
     baud: 115200
     hub_port: 2
@@ -62,12 +62,12 @@ boards:
     flash:
       tool: probe-rs
       chip: STM32F303VCTx
-      probe: "0483:TODO:TODO"   # ST-LINK; PID depends on the board revision
+      probe: "0483:374b:066DFF515266555067012906"   # this board has an ST-LINK/V2-1 (with VCP)
     fallback:
       tool: openocd
       config: [board/stm32f3discovery.cfg]
-      serial_number: "TODO"
-    uart: null                # TODO: check if this ST-LINK has a VCP; otherwise a 3.3 V USB-UART on the console pins
+      serial_number: "066DFF515266555067012906"
+    uart: /dev/raven/f3discovery-uart   # ST-LINK/V2-1 VCP (Zephyr console on USART1)
     baud: 115200
     hub_port: 3
 
@@ -77,11 +77,11 @@ boards:
     flash:
       tool: probe-rs
       chip: STM32F446RETx
-      probe: "0483:374b:TODO"   # ST-LINK/V2-1
+      probe: "0483:374b:0665FF515086874967242021"   # ST-LINK/V2-1
     fallback:
       tool: openocd
       config: [board/st_nucleo_f4.cfg]
-      serial_number: "TODO"
+      serial_number: "0665FF515086874967242021"
     uart: /dev/raven/nucleo_f446re-uart
     baud: 115200
     hub_port: 4

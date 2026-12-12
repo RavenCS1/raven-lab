@@ -50,8 +50,9 @@ hil/
   The P4 header (VDD:nRF) is where the Power Profiler Kit goes for current measurements; the enclosure
   panel leaves it open.
 - **nRF7002 EK:** a shield on the nRF5340 DK; build with `--shield nrf7002ek`. It has no debugger of its own.
-- **STM32F3DISCOVERY:** ST-LINK, no mounting holes; check whether its ST-LINK revision has a
-  virtual COM port. If not, use a USB-UART on the Zephyr console pins.
+- **STM32F3DISCOVERY:** no mounting holes. Ours has an ST-LINK/V2-1 (`0483:374b`) with a virtual COM
+  port, so the Zephyr console (USART1) comes out as `/dev/raven/f3discovery-uart`. Older boards with an
+  ST-LINK/V2 (`0483:3748`) have no VCP and need a 3.3 V USB-UART on the console pins.
 - **NUCLEO-F446RE:** ST-LINK/V2-1 with a virtual COM port (USART2 → `/dev/raven/nucleo_f446re-uart`).
 
 - **nRF52840 Dongle:** no debugger on board, and its factory USB bootloader needs `nrfutil
