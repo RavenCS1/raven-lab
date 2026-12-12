@@ -32,7 +32,8 @@
 - [ ] USB hub with per-port power switching (check it against the uhubctl compatibility list; candidate: Waveshare PCIe to USB 3.2 Gen1 HAT+)
 - [ ] Fill in probe serials and UART paths in `hil/inventory.yaml` (`probe-rs list`, `ls /dev/serial/by-id`): nRF52840 DK, nRF5340 DK, F3DISCOVERY and NUCLEO-F446RE done; nRF54L15 DK, dongle and Tang Nano 20K left
 - [ ] udev rules → stable `/dev/raven/<board>-uart`
-- [ ] Manual check: `python hil/flash/flash.py <board> <elf>` for every board
+- [ ] Manual check: `python hil/flash/flash.py <board> <elf>` for every board (F3DISCOVERY: `hil-smoke` passes)
+- [ ] nRF5340: give the network core an image that keeps debug access open, then drop `allow_erase_all` / `reset_after_download`
 - [ ] GitHub self-hosted runner with labels `hil, arm64`
 
 ## Phase 2: HIL in CI

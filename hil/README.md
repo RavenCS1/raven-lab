@@ -44,6 +44,11 @@ hil/
 - **nRF52840 DK / nRF5340 DK:** J-Link OB. If a board refuses to connect (APPROTECT), run
   `flash.py <board> --recover` once; it erases the whole chip. On the nRF5340, probe-rs flashes the
   application core; a network-core image (e.g. Bluetooth controller) needs its own step.
+  Both cores come up locked (APPROTECT), and the empty network core locks itself again whenever it
+  starts, so probe-rs stops with `lacked the permission to do so: erase_all`. The nRF5340 entry
+  therefore downloads with `--allow-erase-all` (erasing a locked core just before programming it) and
+  skips the extra `probe-rs reset`: the download already leaves the firmware running. Don't add
+  `--allow-erase-all` to read/reset commands by hand: on a locked core they erase the image.
 - **nRF54L15 DK:** J-Link OB (an nRF5340 runs the debugger firmware), like the other DKs. probe-rs
   supports the nRF54L15 with a hand-written target description (no CMSIS pack yet), so if flashing
   fails after a probe-rs update, check `probe-rs chip list | grep nRF54L`.

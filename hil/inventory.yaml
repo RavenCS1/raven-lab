@@ -35,6 +35,13 @@ boards:
       tool: probe-rs
       chip: nRF5340_xxAA        # application core; the network core image needs its own step
       probe: "1366:1061:001050095122"
+      # Both cores lock themselves (APPROTECT) after a power-up, and the empty network core again
+      # every time it starts. probe-rs unlocks a locked core only by erasing it, so the download may
+      # erase (that's fine, it programs right after), and there is no separate reset: a second
+      # attach would find the network core locked again. The download leaves the firmware running.
+      # Drop both once the network core gets an image that keeps debug access open.
+      allow_erase_all: true
+      reset_after_download: false
     fallback:
       tool: nrfutil
       serial_number: "001050095122"

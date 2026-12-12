@@ -32,8 +32,10 @@ def probe_rs(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
     fmt = {".hex": ["--binary-format", "hex"], ".elf": [], "": []}.get(image.suffix.lower())
     if fmt is None:
         sys.exit(f"{image}: use an .elf or .hex image (a .bin would need a base address)")
-    run(["probe-rs", "download", *base, *fmt, str(image)], dry)
-    run(["probe-rs", "reset", *base], dry)
+    unlock = ["--allow-erase-all"] if f.get("allow_erase_all") else []   # nRF5340, see inventory.yaml
+    run(["probe-rs", "download", *base, *unlock, *fmt, str(image)], dry)
+    if f.get("reset_after_download", True):
+        run(["probe-rs", "reset", *base], dry)
 
 
 def nrfutil(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
