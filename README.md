@@ -14,8 +14,8 @@ Raspberry Pi 5 that acts as the lab controller.
 | Area | What | State |
 |---|---|---|
 | [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v15, printed on the A1 |
-| [`firmware/`](firmware/) | Zephyr 4.5 `hil-smoke` app used as the first HIL test | ✅ builds for all four boards, waiting for the rig |
-| [`fpga/`](fpga/) | Tang Nano 20K `hil-smoke` gateware, open-source flow (Yosys + nextpnr + Apicula) | ✅ simulates and builds, waiting for the rig |
+| [`firmware/`](firmware/) | Zephyr 4.5 `hil-smoke` app used as the first HIL test | ✅ builds in CI; passes on the rig for nRF52840 DK, nRF5340 DK, F3 Discovery and Nucleo-F446RE |
+| [`fpga/`](fpga/) | Tang Nano 20K `hil-smoke` gateware, open-source flow (Yosys + nextpnr + Apicula) | ✅ simulates, builds and runs on the rig |
 | [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | 🟡 waiting for the RPi 5 |
 | [`yocto/`](yocto/) | kas config + `meta-raven` layer, Yocto 6.0 *wrynose* (LTS) for the RPi 5 | 🟡 layers parse and the image resolves; no full build yet |
 | [`infra/`](infra/) | Ansible for the RPi 5 HIL node, self-hosted GitHub runners | 🟡 draft |

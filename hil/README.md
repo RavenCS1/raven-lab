@@ -64,7 +64,9 @@ hil/
   (`CONFIG_STM32_ENABLE_DEBUG_SLEEP_STOP`). A running `hil-smoke` therefore refuses a normal attach
   (`JtagNoDeviceConnected`); the first flash only worked because the factory demo was still on the
   chip. Both entries set `connect_under_reset: true`, so flash.py holds NRST while probe-rs attaches.
-  By hand: add `--connect-under-reset` to any probe-rs command.
+  By hand: add `--connect-under-reset` to any probe-rs command. On our Nucleo the very first
+  under-reset attach timed out while the old firmware was still on it; one plain `probe-rs download`
+  fixed that, and since then the under-reset attach works.
 
 - **nRF52840 Dongle:** no debugger on board, and its factory USB bootloader needs `nrfutil
   nrf5sdk-tools`, which has no Linux ARM64 build, so the RPi 5 can't use it. HIL flashes the dongle
@@ -75,8 +77,8 @@ hil/
   be bricked remotely. Flashing over SWD erases the Nordic USB bootloader; the firmware is built for
   `nrf52840dongle/nrf52840/bare` (starts at 0x0) and prints over the dongle's own USB (CDC ACM).
   A factory dongle runs at 1.8 V; Zephyr switches it to 3.0 V on the first boot from USB.
-- **Tang Nano 20K:** the on-board BL616 is both the JTAG programmer (openFPGALoader sees an FT2232)
-  and a USB-UART. `flash.py tangnano20k build/hil-smoke.fs` loads the bitstream into SRAM: quick,
+- **Tang Nano 20K:** the on-board BL616 is both the JTAG programmer (openFPGALoader sees an FT2232,
+  `SIPEED USB Debugger`, serial from `openFPGALoader --scan-usb`) and a USB-UART on interface 01. `flash.py tangnano20k build/hil-smoke.fs` loads the bitstream into SRAM: quick,
   nothing wears out, gone after a power cycle. Set `persist: true` to write the SPI flash instead.
   The bitstream is built with the open-source flow in [`fpga/`](../fpga/).
 

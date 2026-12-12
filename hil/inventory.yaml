@@ -116,6 +116,7 @@ boards:
     flash:
       tool: openfpgaloader
       board: tangnano20k        # openFPGALoader -b; the on-board BL616 acts as an FT2232 JTAG
+      serial: "2025030317"      # openFPGALoader --scan-usb (SIPEED "USB Debugger", 0403:6010)
       persist: false            # SRAM load: fast, nothing wears out, gone after power-off
     uart: /dev/raven/tangnano20k-uart      # second interface of the BL616 bridge
     baud: 115200

@@ -22,9 +22,9 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{serial}=="066DFF515266555067012
 # --- nRF52840 Dongle: Zephyr's USB CDC ACM console (VID 2fe3, PID 0004) ---
 SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0004", ATTRS{serial}=="TODO_NRF52840DONGLE", SYMLINK+="raven/nrf52840dongle-uart"
 
-# --- Tang Nano 20K: the BL616 looks like an FT2232; interface 00 = JTAG, 01 = UART ---
+# --- Tang Nano 20K: the BL616 looks like an FT2232 ("SIPEED USB Debugger"); interface 00 = JTAG, 01 = UART ---
 # (JTAG access for openFPGALoader comes from its own 99-openfpgaloader.rules, installed by the playbook)
-SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6010", ATTRS{serial}=="TODO_TANGNANO20K", ENV{ID_USB_INTERFACE_NUM}=="01", SYMLINK+="raven/tangnano20k-uart"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6010", ATTRS{serial}=="2025030317",       ENV{ID_USB_INTERFACE_NUM}=="01", SYMLINK+="raven/tangnano20k-uart"
 
 # --- Power Profiler Kit II (Nordic VID 1915; check the PID with lsusb) ---
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1915", ATTRS{serial}=="TODO_PPK2", SYMLINK+="raven/ppk2"
