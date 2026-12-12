@@ -19,8 +19,8 @@ jobs:
       run:
         working-directory: fpga/hil-smoke
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Tools (YoWASP yosys + nextpnr, Apicula, Icarus Verilog)
@@ -31,7 +31,7 @@ jobs:
         run: make sim
       - name: Bitstream
         run: make YOSYS=yowasp-yosys NEXTPNR=yowasp-nextpnr-himbaechel-gowin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: hil-smoke-tangnano20k
           path: |

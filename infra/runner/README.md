@@ -47,7 +47,7 @@ The build host (x64, label `yocto`) is registered the same way, with `--name rav
 
 *Settings → Actions → General*:
 
-- *Fork pull request workflows from outside collaborators*: **Require approval for all outside collaborators**.
+- *Approval for running fork pull request workflows from contributors*: **Require approval for all external contributors**.
 - *Workflow permissions*: **Read repository contents and packages permissions** (the workflows ask
   for anything more themselves), and leave *Allow GitHub Actions to create and approve pull requests* off.
 

@@ -66,9 +66,13 @@ hil/
   (`CONFIG_STM32_ENABLE_DEBUG_SLEEP_STOP`). A running `hil-smoke` therefore refuses a normal attach
   (`JtagNoDeviceConnected`); the first flash only worked because the factory demo was still on the
   chip. Both entries set `connect_under_reset: true`, so flash.py holds NRST while probe-rs attaches.
-  By hand: add `--connect-under-reset` to any probe-rs command. On our Nucleo the very first
-  under-reset attach timed out while the old firmware was still on it; one plain `probe-rs download`
-  fixed that, and since then the under-reset attach works.
+  By hand: add `--connect-under-reset` to any probe-rs command.
+  The first attach under reset after the board powers up always times out (`Timeout while attaching
+  to target under reset`). probe-rs 0.32 sets the reset vector catch before it enables halting debug
+  (`DHCSR.C_DEBUGEN`, which only a power-on clears), so the core runs into Zephyr instead of
+  stopping. The failed attempt leaves `C_DEBUGEN` set and the STM32 sequence never clears it, so the
+  second attempt works, until the next power-up. flash.py retries once for these boards; by hand,
+  just run the command again.
 
 - **nRF52840 Dongle:** no debugger on board, and its factory USB bootloader needs `nrfutil
   nrf5sdk-tools`, which has no Linux ARM64 build, so the RPi 5 can't use it. HIL flashes the dongle

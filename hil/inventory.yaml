@@ -74,7 +74,8 @@ boards:
       probe: "0483:374b:066DFF515266555067012906"   # this board has an ST-LINK/V2-1 (with VCP)
       # Zephyr's idle loop sleeps (WFI) and, unless built with DEBUG, turns the debug port off while
       # asleep, so the ST-LINK can't attach to a running image (JtagNoDeviceConnected). Hold NRST
-      # while attaching instead.
+      # while attaching instead. The first such attach after a power-up times out; flash.py retries
+      # once (see hil/README.md).
       connect_under_reset: true
     fallback:
       tool: openocd

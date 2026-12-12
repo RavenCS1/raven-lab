@@ -47,7 +47,7 @@ jobs:
     env:
       SELECTED: ${{ inputs.boards == '' || contains(format(',{0},', inputs.boards), format(',{0},', matrix.board)) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: env.SELECTED == 'true'
 
       - name: Which build run
@@ -73,7 +73,7 @@ jobs:
           echo "$WORKFLOW run: $run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         if: env.SELECTED == 'true'
         with:
           name: hil-smoke-${{ matrix.board }}
@@ -96,7 +96,7 @@ jobs:
             --junitxml "hil/reports/${{ matrix.board }}.xml" 2>&1 | tee "hil/logs/${{ matrix.board }}.log"
           exit "${PIPESTATUS[0]}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && env.SELECTED == 'true'
         with:
           name: hil-${{ matrix.board }}

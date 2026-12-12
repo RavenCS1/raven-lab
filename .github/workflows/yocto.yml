@@ -26,7 +26,7 @@ jobs:
       DL_DIR: /srv/yocto/downloads
       SSTATE_DIR: /srv/yocto/sstate-cache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: kas
         run: |
@@ -43,7 +43,7 @@ jobs:
                 build/tmp/deploy/images/*/raven-image-*.rootfs.wic.bmap out/
           ls -lh out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: raven-image
           path: out/

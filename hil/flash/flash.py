@@ -12,6 +12,7 @@ probe-rs picks the probe by VID:PID:SERIAL, so several boards of the same kind c
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,18 +27,32 @@ def probe_rs(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
         base += ["--probe", f["probe"]]
     else:
         print("note: no probe selector in inventory.yaml, probe-rs uses the only connected probe", file=sys.stderr)
-    if f.get("connect_under_reset"):
+    under_reset = bool(f.get("connect_under_reset"))
+    if under_reset:
         base += ["--connect-under-reset"]   # STM32 running Zephyr, see inventory.yaml
+
+    def call(cmd: list[str]) -> None:
+        # The first attach under reset after a board powers up times out: probe-rs sets the reset
+        # catch before it enables halting debug (DHCSR.C_DEBUGEN, cleared only at power-on), so the
+        # core doesn't stop. That failed attempt leaves C_DEBUGEN set, and the second one works.
+        try:
+            run(cmd, dry)
+        except subprocess.CalledProcessError:
+            if not under_reset:
+                raise
+            print("note: first attach under reset since power-up? trying once more", file=sys.stderr)
+            run(cmd, dry)
+
     if recover:
-        run(["probe-rs", "erase", *base, "--allow-erase-all"], dry)
+        call(["probe-rs", "erase", *base, "--allow-erase-all"])
         return
     fmt = {".hex": ["--binary-format", "hex"], ".elf": [], "": []}.get(image.suffix.lower())
     if fmt is None:
         sys.exit(f"{image}: use an .elf or .hex image (a .bin would need a base address)")
     unlock = ["--allow-erase-all"] if f.get("allow_erase_all") else []   # nRF5340, see inventory.yaml
-    run(["probe-rs", "download", *base, *unlock, *fmt, str(image)], dry)
+    call(["probe-rs", "download", *base, *unlock, *fmt, str(image)])
     if f.get("reset_after_download", True):
-        run(["probe-rs", "reset", *base], dry)
+        call(["probe-rs", "reset", *base])
 
 
 def nrfutil(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:

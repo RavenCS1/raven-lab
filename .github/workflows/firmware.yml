@@ -32,8 +32,8 @@ jobs:
           - id: nrf52840dongle
             board: nrf52840dongle/nrf52840/bare
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Zephyr workspace (west.yml in firmware/)
@@ -43,7 +43,7 @@ jobs:
           toolchains: arm-zephyr-eabi
       - name: Build
         run: west build -p -b "${{ matrix.board }}" firmware/hil-smoke -d "build/${{ matrix.id }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: hil-smoke-${{ matrix.id }}
           path: |
