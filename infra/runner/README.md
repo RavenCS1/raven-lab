@@ -9,13 +9,25 @@
 
 1. *GitHub → repository → Settings → Actions → Runners → New self-hosted runner*, pick Linux and the
    right architecture (ARM64 for the Pi). The page shows the download commands and a one-time token.
-2. On the host, as the lab user (not root):
+2. On the host, as a separate user that only runs jobs (not `raven`, not root). On the Pi it needs
+   the probe and serial groups:
+   ```bash
+   sudo adduser --disabled-password --gecos "" gh-runner
+   sudo usermod -aG plugdev,dialout gh-runner
+   sudo -iu gh-runner
+   ```
+   Then:
    ```bash
    mkdir ~/actions-runner && cd ~/actions-runner
    # download + extract as shown on the GitHub page, then:
    ./config.sh --url https://github.com/RavenCS1/raven-lab --token <TOKEN> \
                --name raven-hil-01 --labels hil --work _work --unattended
-   sudo ./svc.sh install && sudo ./svc.sh start
+   exit
+   ```
+   `gh-runner` has no sudo, so install the service from your own account:
+   ```bash
+   cd /home/gh-runner/actions-runner
+   sudo ./svc.sh install gh-runner && sudo ./svc.sh start
    ```
    For the build host use `--name raven-build --labels yocto`.
 3. Check *Settings → Actions → Runners*: the runner shows **Idle** with the labels

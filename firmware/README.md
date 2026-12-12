@@ -42,4 +42,4 @@ set up by the board files. `bare` means no Nordic USB bootloader, because HIL fl
 Board targets must match `zephyr_board` in [`hil/inventory.yaml`](../hil/inventory.yaml). The
 STM32F3DISCOVERY here is revision **E** (MB1035E), hence `@E`; Zephyr's default is rev B.
 
-CI builds all four in [`.github/workflows/firmware.yml`](../.github/workflows/firmware.yml).
+CI builds all six in [`.github/workflows/firmware.yml`](../.github/workflows/firmware.yml).

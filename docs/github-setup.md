@@ -35,14 +35,17 @@ gh repo edit --add-topic "homelab,embedded,hardware-in-the-loop,hil,yocto,kas,ra
 
 ## Public or private?
 
-The HIL and Yocto jobs run on **self-hosted runners in your home network**. On a public repo,
-anyone who opens a pull request from a fork could try to run code on them. The workflows here only
-run self-hosted jobs on `workflow_dispatch`, on a schedule, or after a run on `main`, never on
-`pull_request`. If you make the repo public:
+The repo is **public**. The HIL and Yocto jobs run on **self-hosted runners in the home network**,
+and on a public repo anyone who opens a pull request from a fork could try to run code on them. The
+workflows here only run self-hosted jobs on `workflow_dispatch`, on a schedule, or after a run on
+`main`, never on `pull_request`. On top of that:
 
 - *Settings → Actions → General → Fork pull request workflows*: **Require approval for all external contributors**.
 - Keep runner groups restricted to this repository.
 - Never put secrets (Wi-Fi passwords, tokens) in `hil/inventory.yaml` or the kas files.
+- `gh` on the RPi 5 logs in with a fine-grained token limited to this repository with *Actions:
+  read-only* (enough for `gh run download`), not with a full OAuth login.
+- Manufacturer design files that came under NDA stay outside the repo (`RAVEN_HW_DIR`).
 
 ## Self-hosted runners
 

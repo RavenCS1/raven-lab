@@ -13,13 +13,13 @@ Raspberry Pi 5 that acts as the lab controller.
 
 | Area | What | State |
 |---|---|---|
-| [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v15, printed on the A1 |
+| [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v17, all printed on the A1 (the FRDM-IMX8MPLUS one waits for the board) |
 | [`firmware/`](firmware/) | Zephyr 4.5 `hil-smoke` app used as the first HIL test | ✅ builds in CI; passes on the rig for nRF52840 DK, nRF5340 DK, F3 Discovery and Nucleo-F446RE |
 | [`fpga/`](fpga/) | Tang Nano 20K `hil-smoke` gateware, open-source flow (Yosys + nextpnr + Apicula) | ✅ simulates, builds and runs on the rig |
-| [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | 🟡 waiting for the RPi 5 |
+| [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | 🟡 runs by hand on the RPi 5: `hil-smoke` passes on five boards; USB hub and CI runner next |
 | [`yocto/`](yocto/) | kas config + `meta-raven` layer, Yocto 6.0 *wrynose* (LTS) for the RPi 5 | 🟡 layers parse and the image resolves; no full build yet |
-| [`infra/`](infra/) | Ansible for the RPi 5 HIL node, self-hosted GitHub runners | 🟡 draft |
-| [`.github/workflows/`](.github/workflows/) | CI: enclosures, firmware, FPGA, HIL, Yocto | ✅ enclosures, firmware, FPGA / 🟡 HIL and Yocto (self-hosted) |
+| [`infra/`](infra/) | Ansible for the RPi 5 HIL node, self-hosted GitHub runners | ✅ Ansible provisions the RPi 5 (Raspberry Pi OS, trixie) / 🟡 runners not registered yet |
+| [`.github/workflows/`](.github/workflows/) | CI: enclosures, firmware, FPGA, HIL, Yocto | ✅ enclosures, firmware, FPGA / 🟡 HIL and Yocto (need the self-hosted runners) |
 
 Plan and progress: [docs/roadmap.md](docs/roadmap.md).
 
@@ -29,14 +29,14 @@ Plan and progress: [docs/roadmap.md](docs/roadmap.md).
 |---|---|---|---|
 | nRF52840 DK (PCA10056) | nRF52840 | SEGGER J-Link OB | ✅ |
 | nRF5340 DK (PCA10095) + nRF7002 EK | nRF5340 + nRF7002 (Wi-Fi 6) | SEGGER J-Link OB | ✅ (gateway) |
-| nRF54L15 DK (PCA10156) | nRF54L15 | SEGGER J-Link OB | ✅ |
-| STM32F3DISCOVERY (MB1035) | STM32F303VC | ST-LINK | ✅ |
+| nRF54L15 DK (PCA10156) | nRF54L15 | SEGGER J-Link OB | ✅ (board on the shopping list) |
+| STM32F3DISCOVERY (MB1035) | STM32F303VC | ST-LINK/V2-1 | ✅ |
 | NUCLEO-F446RE (MB1136) | STM32F446RE | ST-LINK/V2-1 | ✅ |
 | nRF52840 Dongle (PCA10059) | nRF52840 | – (SWD probe for HIL) | – (USB stick) |
 | Sipeed Tang Nano 20K | Gowin GW2AR-18 FPGA | BL616 (JTAG + UART) | – (on a breadboard) |
-| Nordic Power Profiler Kit II (PCA63100) | – (current measurement, 200 nA – 1 A) | – | ✅ vented |
-| Raspberry Pi 5 8 GB | BCM2712 | – | HIL controller, *coming soon* |
-| NXP FRDM-IMX8MPLUS (Yocto target) | i.MX 8M Plus (4× Cortex-A53 + M7, NPU) | USB-C debug UART (CH342F), JTAG header | ✅ v15 (board ordered) |
+| Nordic Power Profiler Kit II (PCA63100) | – (current measurement, 200 nA – 1 A) | – | ✅ vented (PPK2 on the shopping list) |
+| Raspberry Pi 5 8 GB | BCM2712 | – | official case with fan; HIL controller `raven-hil-01` |
+| NXP FRDM-IMX8MPLUS (Yocto target) | i.MX 8M Plus (4× Cortex-A53 + M7, NPU) | USB-C debug UART (CH342F), JTAG header | ✅ v15 (board on its way) |
 
 The full hardware list, including cables and power, is in [docs/inventory.md](docs/inventory.md).
 
@@ -90,11 +90,13 @@ pip install yowasp-yosys yowasp-nextpnr-himbaechel-gowin apycula
 cd fpga/hil-smoke && make sim && make YOSYS=yowasp-yosys NEXTPNR=yowasp-nextpnr-himbaechel-gowin
 ```
 
-**Flash a board from the HIL node:**
+**Flash and test a board on the HIL node** (`ssh raven@raven-hil-01.local`, firmware from the
+`firmware` / `fpga` workflow artifacts, see [hil/README.md](hil/README.md)):
 
 ```bash
 python hil/flash/flash.py nrf52840dk build/zephyr/zephyr.elf
 python hil/flash/flash.py tangnano20k fpga/hil-smoke/build/hil-smoke.fs
+pytest hil/tests --board nrf52840dk --image build/zephyr/zephyr.elf -v
 ```
 
 **Build the Yocto image for the RPi 5:**

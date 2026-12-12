@@ -102,6 +102,9 @@ glass-filled filaments with it, because it wears out quickly.
 - Leave the lid open to air for an hour; trapped CA fumes cause the white haze.
 - On PETG, lightly scuff the raven's alignment base with fine sandpaper for a stronger bond.
 - Skip the activator spray: it fogs the surface.
+- Haze already there: warm water and a soft toothbrush first; what stays goes away under a drop of
+  plastic trim restorer (car care), rubbed in and wiped dry. No acetone, it eats PLA.
+- Glues that never bloom: 5-minute epoxy (a dot at a time) or thin double-sided tape cut to the raven.
 
 ## Transport lid
 

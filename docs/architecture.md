@@ -4,9 +4,9 @@ The lab has three roles. One machine can hold more than one role while the lab i
 
 | Role | Hardware | Runs | GitHub runner labels |
 |---|---|---|---|
-| **Dev** | laptop / PC (Windows + WSL) | VS Code, nRF Connect SDK, STM32CubeIDE, Bambu Studio | – |
-| **Build host** | x86-64 Linux box with ≥ 32 GB RAM and ≥ 300 GB SSD (or WSL2 to start) | kas + bitbake, shared `DL_DIR` / `SSTATE_DIR` | `self-hosted, linux, x64, yocto` |
-| **HIL controller** | Raspberry Pi 5 8 GB, Raspberry Pi OS 64-bit | probe-rs, uhubctl, pyserial, pytest, SD mux control | `self-hosted, linux, arm64, hil` |
+| **Dev** | Fedora desktop | VS Code, Bambu Studio, Ansible, patches with `git am` | – |
+| **Build host** | x86-64 Linux box with ≥ 32 GB RAM and ≥ 300 GB SSD (the Fedora desktop to start) | kas + bitbake, shared `DL_DIR` / `SSTATE_DIR` | `self-hosted, linux, x64, yocto` |
+| **HIL controller** | Raspberry Pi 5 8 GB, Raspberry Pi OS 64-bit | probe-rs, openFPGALoader, uhubctl, pyserial, pytest, SD mux control | `self-hosted, linux, arm64, hil` |
 
 GitHub-hosted runners do the cheap jobs: enclosure generator checks and Zephyr builds.
 
@@ -49,7 +49,7 @@ flowchart TB
 
 1. A push to `firmware/**` builds `hil-smoke` for every board on a hosted runner (`firmware.yml`).
 2. `hil.yml` runs on the RPi 5. It downloads the artifacts, power-cycles the board's USB port
-   (`hil/power/usb-power.sh`), flashes it (`hil/flash/flash.py`, probe-rs over the on-board
+   (`hil/power/power.py`, uhubctl), flashes it (`hil/flash/flash.py`, probe-rs over the on-board
    J-Link OB / ST-LINK), and runs `pytest hil/tests`, which reads the board's UART and checks the banner.
 3. Logs and a JUnit report are uploaded as workflow artifacts.
 
@@ -86,7 +86,7 @@ wear. It needs a TFTP/HTTP server on the lab network; see [`hil/rpi-flash/README
 
 | Host | Address | Notes |
 |---|---|---|
-| raven-hil-01 | DHCP reservation | SSH key only, runner as a systemd service |
+| raven-hil-01 | Wi-Fi, `raven-hil-01.local` (mDNS); DHCP reservation later | SSH key only; runner as a systemd service under its own user (planned) |
 | raven-build | DHCP reservation | sstate mirror served over HTTP to dev machines (later) |
 
 Fill in real addresses in `infra/ansible/inventory.ini` (not committed; see the example file).
