@@ -1,4 +1,5 @@
-# Settings for the HIL controller (Raspberry Pi 5, Raspberry Pi OS 64-bit / Debian bookworm or newer)
+# Settings for the HIL controller (Raspberry Pi 5, Raspberry Pi OS 64-bit / Debian bookworm or newer; run on trixie)
+ansible_python_interpreter: /usr/bin/python3   # pinned, so Ansible stops warning about interpreter discovery
 raven_user: "{{ ansible_user }}"
 raven_repo_url: "https://github.com/RavenCS1/raven-lab.git"
 raven_repo_dir: "/home/{{ raven_user }}/raven-lab"

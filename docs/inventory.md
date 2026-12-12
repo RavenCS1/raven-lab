@@ -21,9 +21,9 @@ the human one. Keep both in sync.
 | Item | Status | Notes |
 |---|---|---|
 | Bambu Lab A1, 0.4 mm stainless nozzle, Textured PEI | ✅ | hardened 0.4 mm nozzle needed for PETG-CF |
-| Raspberry Pi 5 8 GB | 🛒 | HIL controller, official 27 W PSU, active cooler |
-| microSD / NVMe for the RPi 5 | 🛒 | NVMe HAT is nicer for the runner workspace |
-| USB hub with per-port power switching | 🛒 | must be on the uhubctl supported list |
+| Raspberry Pi 5 8 GB | ✅ | HIL controller `raven-hil-01`: Raspberry Pi OS 64-bit with desktop, official case with fan, 27 W PSU |
+| microSD 32 GB for the RPi 5 | ✅ | came with the kit; no NVMe, the Pi's only PCIe port goes to the USB hub HAT |
+| USB hub with per-port power switching | 🛒 | the RPi 5's own ports switch only all together; candidate: Waveshare PCIe to USB 3.2 Gen1 HAT+ (4 ports, uhubctl per port) |
 | Yocto target board: NXP FRDM-IMX8MPLUS | 🛒 | 4 GB LPDDR4, 32 GB eMMC, 2× GbE, Wi-Fi 6 / BT 5.4 / 802.15.4 (IW612) |
 | USB-C PD charger ≥ 45 W (65 W preferred) | ❓ | powers the FRDM-IMX8MPLUS through J2 (12–20 V); a phone charger won't do |
 | 40 mm fan, 5 V, 2-pin 2.0 mm plug | ❓ | optional, on the FRDM-IMX8MPLUS panel grille, J29 |

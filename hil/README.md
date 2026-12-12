@@ -16,8 +16,13 @@ hil/
 
 ## First setup on the RPi 5
 
+0. Write the card with Raspberry Pi Imager: device **Raspberry Pi 5**, OS **Raspberry Pi OS (64-bit)**,
+   customisation: hostname `raven-hil-01`, user `raven`, time zone and keyboard, SSH with your public
+   key (the `.pub` file). A card that comes with a kit may hold the 32-bit image: on the Pi,
+   `dpkg --print-architecture` must print `arm64`. Then `ssh raven@raven-hil-01.local`.
 1. Provision the Pi with [`infra/ansible/playbooks/hil-node.yml`](../infra/ansible/playbooks/hil-node.yml)
-   (probe-rs, uhubctl, Python venv, udev rules, plugdev group).
+   (probe-rs, uhubctl, Python venv, udev rules, plugdev group), see [`infra/ansible`](../infra/ansible/README.md),
+   then reboot the Pi so the new groups and udev rules apply.
 2. Plug in the boards one by one and fill in the TODOs in `inventory.yaml`:
    ```bash
    probe-rs list                      # -> flash.probe  (VID:PID:SERIAL)

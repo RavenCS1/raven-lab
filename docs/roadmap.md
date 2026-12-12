@@ -27,9 +27,9 @@
 
 ## Phase 1: HIL controller
 
-- [ ] Raspberry Pi 5 8 GB: Raspberry Pi OS Lite 64-bit, SSH key, hostname `raven-hil-01`
-- [ ] Ansible: `infra/ansible/playbooks/hil-node.yml`
-- [ ] USB hub with per-port power switching (check it against the uhubctl compatibility list)
+- [x] Raspberry Pi 5 8 GB: Raspberry Pi OS 64-bit (with desktop, so it doubles as a desk computer), SSH key, hostname `raven-hil-01`
+- [x] Ansible: `infra/ansible/playbooks/hil-node.yml` (first run on Debian trixie: probe-rs 0.32.0, openFPGALoader knows `tangnano20k`, user in `plugdev` + `dialout`)
+- [ ] USB hub with per-port power switching (check it against the uhubctl compatibility list; candidate: Waveshare PCIe to USB 3.2 Gen1 HAT+)
 - [ ] Fill in probe serials and UART paths in `hil/inventory.yaml` (`probe-rs list`, `ls /dev/serial/by-id`)
 - [ ] udev rules → stable `/dev/raven/<board>-uart`
 - [ ] Manual check: `python hil/flash/flash.py <board> <elf>` for every board

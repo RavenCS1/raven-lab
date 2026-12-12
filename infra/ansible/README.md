@@ -1,8 +1,8 @@
 # Ansible
 
 ```bash
-cp infra/ansible/inventory.example.ini infra/ansible/inventory.ini     # git-ignored, put the real IP in
-ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbooks/hil-node.yml
+cp infra/ansible/inventory.example.ini infra/ansible/inventory.ini     # git-ignored; .local name or the IP
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbooks/hil-node.yml -K   # -K: sudo password on the Pi
 ```
 
 | Playbook | Host group | Does |
