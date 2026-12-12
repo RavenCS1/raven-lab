@@ -93,6 +93,9 @@ boards hang off an external hub with real per-port switching (check it against t
 ## CI
 
 [`.github/workflows/hil.yml`](../.github/workflows/hil.yml) downloads the `hil-smoke` builds from
-`firmware.yml`, then for each board: power cycle → flash → `pytest --junitxml`. The UART log and the
-report are uploaded as artifacts. It never runs on pull requests (see
-[ADR 0005](../docs/adr/0005-self-hosted-runners.md)).
+`firmware.yml` / `fpga.yml`, then for each board: power cycle → flash → `pytest --junitxml`. The UART
+log and the report are uploaded as artifacts. It never runs on pull requests (see
+[ADR 0005](../docs/adr/0005-self-hosted-runners.md)). For now it is started by hand (*Actions → hil →
+Run workflow*, `boards` = the ids that are plugged in); automatic runs after a build come back with
+the USB hub. Boards with `on_rack: false` in the inventory are skipped. Runner setup:
+[infra/runner](../infra/runner/README.md).

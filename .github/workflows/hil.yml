@@ -1,15 +1,19 @@
 name: hil
 
 # Runs on the Raspberry Pi 5 in the lab. Never on pull requests (self-hosted runner, see ADR 0005).
+#
+# Started by hand only for now: without the USB hub the Pi has four ports, so not every board is
+# plugged in at once. Automatic runs after firmware.yml / fpga.yml come back with the hub, as
+#   workflow_run: {workflows: [firmware, fpga], types: [completed], branches: [main]}
+# plus `github.event.workflow_run.event == 'push'` and
+# `github.event.workflow_run.head_repository.full_name == github.repository` in the job's `if`:
+# a pull request from a fork's own `main` also matches `branches: [main]`, and its firmware must
+# never reach the rack.
 on:
-  workflow_run:
-    workflows: [firmware, fpga]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       boards:
-        description: "Comma-separated board ids (empty = all)"
+        description: "Comma-separated board ids, e.g. f3discovery,nucleo_f446re (empty = all; plug them in first)"
         default: ""
       run_id:
         description: "firmware.yml / fpga.yml run to test (empty = latest successful on main)"
@@ -26,7 +30,6 @@ concurrency:
 jobs:
   smoke:
     name: smoke (${{ matrix.board }})
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: [self-hosted, linux, arm64, hil]
     timeout-minutes: 15
     strategy:
@@ -57,7 +60,8 @@ jobs:
           EVENT_PATH: ${{ github.event.workflow_run.path }}
           INPUT_RUN: ${{ inputs.run_id }}
         run: |
-          # the triggering run if it built this board's image, else the latest good one on main
+          # the triggering run if it built this board's image (workflow_run, later), else the given
+          # run, else the latest good one on main
           if [ -n "$EVENT_RUN" ] && [[ "$EVENT_PATH" == *"/$WORKFLOW" ]]; then
             run_id="$EVENT_RUN"
           elif [ -n "$INPUT_RUN" ]; then

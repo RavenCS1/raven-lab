@@ -4,6 +4,7 @@ raven_user: "{{ ansible_user }}"
 raven_repo_url: "https://github.com/RavenCS1/raven-lab.git"
 raven_repo_dir: "/home/{{ raven_user }}/raven-lab"
 raven_venv: "/home/{{ raven_user }}/.venvs/raven-hil"
+raven_runner_user: gh-runner     # runs the GitHub Actions jobs: probes and serial ports, no sudo
 
 raven_apt_packages:
   - git

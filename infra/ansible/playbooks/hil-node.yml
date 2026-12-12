@@ -2,8 +2,9 @@
 #
 #   ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbooks/hil-node.yml
 #
-# Installs the flashing / power / serial tools, the HIL Python venv and the udev rules.
-# The GitHub runner itself is registered by hand (needs a one-time token): infra/runner/README.md
+# Installs the flashing / power / serial tools, the HIL Python venv, the udev rules and the user
+# the GitHub runner runs as. The runner itself is registered by hand (needs a one-time token):
+# infra/runner/README.md
 - name: HIL controller
   hosts: hil
   become: true
@@ -38,6 +39,27 @@
       become_user: "{{ raven_user }}"
       when: not probe_rs_bin.stat.exists
       changed_when: true
+
+    - name: probe-rs for every user (the runner user can't see into the lab user's home)
+      ansible.builtin.copy:
+        src: "/home/{{ raven_user }}/.cargo/bin/probe-rs"
+        dest: /usr/local/bin/probe-rs
+        remote_src: true
+        mode: "0755"
+
+    - name: Lab user's home stays private
+      ansible.builtin.file:
+        path: "/home/{{ raven_user }}"
+        mode: "0700"
+
+    - name: GitHub runner user (probes and serial ports, no sudo, no password)
+      ansible.builtin.user:
+        name: "{{ raven_runner_user }}"
+        groups: [plugdev, dialout]
+        append: true
+        shell: /bin/bash
+        create_home: true
+        password_lock: true
 
     - name: probe-rs udev rules
       ansible.builtin.get_url:

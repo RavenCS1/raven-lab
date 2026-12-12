@@ -6,6 +6,7 @@
 #   sudo uhubctl                    -> hub location (-l) and port numbers (-p)
 #
 # Board IDs are the same keys the enclosure generator uses.
+# `on_rack: false` marks a board that isn't plugged into the rack yet: the HIL tests skip it.
 
 version: 1
 
@@ -51,6 +52,7 @@ boards:
 
   nrf54l15dk:
     name: nRF54L15 DK (PCA10156)
+    on_rack: false              # not bought yet; the HIL tests skip it until this goes
     zephyr_board: nrf54l15dk/nrf54l15/cpuapp
     flash:
       tool: probe-rs
@@ -100,6 +102,7 @@ boards:
 
   nrf52840dongle:
     name: nRF52840 Dongle (PCA10059)
+    on_rack: false              # needs SWD wires and a probe first
     zephyr_board: nrf52840dongle/nrf52840/bare   # no Nordic USB bootloader: flashed over SWD
     flash:
       tool: probe-rs

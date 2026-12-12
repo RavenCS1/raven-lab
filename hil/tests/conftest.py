@@ -34,7 +34,10 @@ def board_id(request) -> str:
 
 @pytest.fixture(scope="session")
 def board(board_id) -> dict:
-    return board_cfg(board_id, load_inventory())
+    cfg = board_cfg(board_id, load_inventory())
+    if cfg.get("on_rack") is False:
+        pytest.skip(f"{board_id} is not on the rack (on_rack: false in inventory.yaml)")
+    return cfg
 
 
 @pytest.fixture(scope="session")
