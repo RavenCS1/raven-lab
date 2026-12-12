@@ -45,7 +45,7 @@ boards:
     fallback:
       tool: nrfutil
       serial_number: "001050095122"
-    uart: /dev/raven/nrf5340dk-uart  # J-Link OB exposes 2 VCOMs: interface 00 = app core console
+    uart: /dev/raven/nrf5340dk-uart  # J-Link OB exposes 2 VCOMs: 00 = network core, 02 = app core console
     baud: 115200
     hub_port: 2
 
