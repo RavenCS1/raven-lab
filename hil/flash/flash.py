@@ -26,6 +26,8 @@ def probe_rs(cfg: dict, image: Path | None, recover: bool, dry: bool) -> None:
         base += ["--probe", f["probe"]]
     else:
         print("note: no probe selector in inventory.yaml, probe-rs uses the only connected probe", file=sys.stderr)
+    if f.get("connect_under_reset"):
+        base += ["--connect-under-reset"]   # STM32 running Zephyr, see inventory.yaml
     if recover:
         run(["probe-rs", "erase", *base, "--allow-erase-all"], dry)
         return

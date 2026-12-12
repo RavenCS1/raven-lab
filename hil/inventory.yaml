@@ -70,6 +70,10 @@ boards:
       tool: probe-rs
       chip: STM32F303VCTx
       probe: "0483:374b:066DFF515266555067012906"   # this board has an ST-LINK/V2-1 (with VCP)
+      # Zephyr's idle loop sleeps (WFI) and, unless built with DEBUG, turns the debug port off while
+      # asleep, so the ST-LINK can't attach to a running image (JtagNoDeviceConnected). Hold NRST
+      # while attaching instead.
+      connect_under_reset: true
     fallback:
       tool: openocd
       config: [board/stm32f3discovery.cfg]
@@ -85,6 +89,7 @@ boards:
       tool: probe-rs
       chip: STM32F446RETx
       probe: "0483:374b:0665FF515086874967242021"   # ST-LINK/V2-1
+      connect_under_reset: true   # same as f3discovery
     fallback:
       tool: openocd
       config: [board/st_nucleo_f4.cfg]

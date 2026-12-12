@@ -59,6 +59,12 @@ hil/
   port, so the Zephyr console (USART1) comes out as `/dev/raven/f3discovery-uart`. Older boards with an
   ST-LINK/V2 (`0483:3748`) have no VCP and need a 3.3 V USB-UART on the console pins.
 - **NUCLEO-F446RE:** ST-LINK/V2-1 with a virtual COM port (USART2 → `/dev/raven/nucleo_f446re-uart`).
+- **STM32 boards (F3, Nucleo):** Zephyr's idle loop puts the core to sleep and, unless the image is
+  built with `CONFIG_DEBUG`, switches the debug port off while it sleeps
+  (`CONFIG_STM32_ENABLE_DEBUG_SLEEP_STOP`). A running `hil-smoke` therefore refuses a normal attach
+  (`JtagNoDeviceConnected`); the first flash only worked because the factory demo was still on the
+  chip. Both entries set `connect_under_reset: true`, so flash.py holds NRST while probe-rs attaches.
+  By hand: add `--connect-under-reset` to any probe-rs command.
 
 - **nRF52840 Dongle:** no debugger on board, and its factory USB bootloader needs `nrfutil
   nrf5sdk-tools`, which has no Linux ARM64 build, so the RPi 5 can't use it. HIL flashes the dongle
