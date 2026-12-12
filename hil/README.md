@@ -1,9 +1,9 @@
 # Hardware-in-the-loop
 
 The Raspberry Pi 5 (`raven-hil-01`) is the lab controller. It powers, flashes and talks to every
-board, and will run the tests as a GitHub self-hosted runner (label `hil`). For now the tests run by
-hand over SSH; `hil-smoke` passes on the nRF52840 DK, nRF5340 DK, F3DISCOVERY, NUCLEO-F446RE and
-Tang Nano 20K.
+board, and runs the tests as a GitHub self-hosted runner (label `hil`, user `gh-runner`), started
+by hand from *Actions → hil*. `hil-smoke` passes on the nRF52840 DK, nRF5340 DK, F3DISCOVERY,
+NUCLEO-F446RE and Tang Nano 20K.
 
 ```
 hil/

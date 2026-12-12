@@ -34,13 +34,14 @@
 - [x] `pytest hil/tests` by hand: `hil-smoke` passes on those five boards
 - [ ] The same for the nRF54L15 DK (to buy) and the nRF52840 Dongle (needs SWD wires)
 - [ ] nRF5340: give the network core an image that keeps debug access open, then drop `allow_erase_all` / `reset_after_download`
-- [ ] GitHub self-hosted runner with labels `hil, arm64`
+- [x] GitHub self-hosted runner `raven-hil-01` (labels `hil`, `arm64`), jobs run as `gh-runner`
 
 ## Phase 2: HIL in CI
 
 - [x] `firmware.yml` builds `hil-smoke` for all six targets, `fpga.yml` the Tang Nano 20K bitstream (hosted runners)
-- [ ] `hil.yml` flashes and runs `pytest hil/tests` on the RPi 5
-- [ ] JUnit report + UART logs as artifacts
+- [x] `hil.yml` flashes and runs `pytest hil/tests` on the RPi 5 (started by hand, `boards` input)
+- [x] JUnit report + UART logs as artifacts
+- [ ] Automatic HIL runs after `firmware.yml` / `fpga.yml` on `main` (with the USB hub; push events from this repo only)
 - [ ] Power-cycle and probe recovery (nRF APPROTECT, ST read-out protection) as fixtures
 - [ ] Second test app: GPIO loopback / UART echo between boards
 

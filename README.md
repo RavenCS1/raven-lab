@@ -16,10 +16,10 @@ Raspberry Pi 5 that acts as the lab controller.
 | [`enclosures/`](enclosures/) | Parametric enclosures (Python + manifold3d), STL/3MF for the Bambu Lab A1 | ✅ v17, all printed on the A1 (the FRDM-IMX8MPLUS one waits for the board) |
 | [`firmware/`](firmware/) | Zephyr 4.5 `hil-smoke` app used as the first HIL test | ✅ builds in CI; passes on the rig for nRF52840 DK, nRF5340 DK, F3 Discovery and Nucleo-F446RE |
 | [`fpga/`](fpga/) | Tang Nano 20K `hil-smoke` gateware, open-source flow (Yosys + nextpnr + Apicula) | ✅ simulates, builds and runs on the rig |
-| [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | 🟡 runs by hand on the RPi 5: `hil-smoke` passes on five boards; USB hub and CI runner next |
+| [`hil/`](hil/) | Board inventory, flashing (probe-rs, openFPGALoader), UART capture, pytest tests | ✅ runs from GitHub Actions on the RPi 5 (started by hand): `hil-smoke` passes on five boards / 🟡 USB hub next |
 | [`yocto/`](yocto/) | kas config + `meta-raven` layer, Yocto 6.0 *wrynose* (LTS) for the RPi 5 | 🟡 layers parse and the image resolves; no full build yet |
-| [`infra/`](infra/) | Ansible for the RPi 5 HIL node, self-hosted GitHub runners | ✅ Ansible provisions the RPi 5 (Raspberry Pi OS, trixie) / 🟡 runners not registered yet |
-| [`.github/workflows/`](.github/workflows/) | CI: enclosures, firmware, FPGA, HIL, Yocto | ✅ enclosures, firmware, FPGA / 🟡 HIL and Yocto (need the self-hosted runners) |
+| [`infra/`](infra/) | Ansible for the RPi 5 HIL node, self-hosted GitHub runners | ✅ Ansible provisions the RPi 5 (Raspberry Pi OS, trixie), HIL runner registered / 🟡 Yocto build host |
+| [`.github/workflows/`](.github/workflows/) | CI: enclosures, firmware, FPGA, HIL, Yocto | ✅ enclosures, firmware, FPGA, HIL (self-hosted, by hand) / 🟡 Yocto (needs the build host) |
 
 Plan and progress: [docs/roadmap.md](docs/roadmap.md).
 
